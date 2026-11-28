@@ -1,4 +1,4 @@
-"""Unit tests for polymetric patterns, Euclidean rhythms, mutations, and JSON scenes."""
+"""Unit tests for live-set tracks, Euclidean rhythms, mutations, and JSON scenes."""
 
 from pathlib import Path
 
@@ -18,8 +18,8 @@ def test_euclidean_distribution() -> None:
     assert mask[0] is True
 
 
-def test_all_fourteen_curated_archetypes_build_cleanly() -> None:
-    assert len(ARCHETYPE_NAMES) == 14
+def test_all_eight_live_set_tracks_build_with_distinct_grooves_and_synth() -> None:
+    assert len(ARCHETYPE_NAMES) == 8
     signatures: set[tuple[tuple[bool, ...], tuple[bool, ...]]] = set()
     for name in ARCHETYPE_NAMES:
         pat = build_archetype(name, seed=1312)
@@ -30,11 +30,11 @@ def test_all_fourteen_curated_archetypes_build_cleanly() -> None:
         bd_sig = tuple(s.active for s in pat.tracks[Instrument.BD].steps)
         sd_sig = tuple(s.active for s in pat.tracks[Instrument.SD].steps)
         signatures.add((bd_sig, sd_sig))
-    assert len(signatures) == 14
+    assert len(signatures) == 8
 
 
 def test_mutate_is_groove_safe_and_respects_locked_tracks() -> None:
-    pat = build_archetype("drexciya", seed=100)
+    pat = build_archetype("02_drexciya", seed=100)
     pat.tracks[Instrument.LT].locked = True
     original_lt = [
         (s.active, s.velocity, dict(s.cc_locks)) for s in pat.tracks[Instrument.LT].steps
@@ -43,7 +43,6 @@ def test_mutate_is_groove_safe_and_respects_locked_tracks() -> None:
     cur = pat
     for i in range(12):
         cur = mutate_pattern(cur, intensity=0.8, seed=200 + i)
-        # Electro anchors must never break.
         assert cur.tracks[Instrument.BD].steps[0].active is True
         assert cur.tracks[Instrument.BD].steps[4].active is False
         assert cur.tracks[Instrument.BD].steps[12].active is False
@@ -55,7 +54,7 @@ def test_mutate_is_groove_safe_and_respects_locked_tracks() -> None:
 
 
 def test_scene_roundtrip(tmp_path: Path) -> None:
-    pat = build_archetype("drexciya", seed=4242)
+    pat = build_archetype("02_drexciya", seed=4242)
     pat.tracks[Instrument.BD].locked = True
     pat.tracks[Instrument.CH].muted = True
 
@@ -70,9 +69,11 @@ def test_scene_roundtrip(tmp_path: Path) -> None:
     assert reloaded.tracks[Instrument.BD].locked is True
     assert reloaded.tracks[Instrument.CH].muted is True
     assert reloaded.tracks[Instrument.LT].length == 14
+    assert reloaded.synth is not None
+    assert reloaded.synth.root == 36
 
 
 def test_scene_rejects_unsafe_name(tmp_path: Path) -> None:
-    pat = build_archetype("drexciya")
+    pat = build_archetype("01_boot")
     with pytest.raises(ValueError, match="Invalid scene name"):
         save_scene(pat, "../escape", scenes_dir=tmp_path)

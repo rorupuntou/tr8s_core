@@ -19,10 +19,12 @@ from tr8s_core.commands import (
     QueueScene,
     ResetArchetype,
     SaveScene,
+    SetAutoFill,
     SetBpm,
     SetDensity,
     SetGlobalCC,
     SetInstrumentCC,
+    SetSection,
     SetSwing,
     SetSynthLength,
     SetSynthScale,
@@ -42,7 +44,9 @@ from tr8s_core.midi_out import MidiOut
 from tr8s_core.patterns import (
     INSTRUMENT_ORDER,
     SCALES_BY_NAME,
+    SECTION_NAMES,
     Pattern,
+    SectionName,
     build_archetype,
     mutate_pattern,
     mutate_synth_track,
@@ -95,6 +99,9 @@ class EngineSnapshot:
     playing: bool
     bar: int
     step_in_bar: int
+    section: SectionName
+    pending_section: SectionName | None
+    auto_fill_bars: int
     undo_depth: int
     max_jitter_ms: float
     status: str
@@ -121,7 +128,7 @@ class SequencerEngine:
     ) -> None:
         self._midi_out = midi_out
         self._map = tr8s_map
-        self._pattern = pattern.clone() if pattern is not None else build_archetype("drexciya")
+        self._pattern = pattern.clone() if pattern is not None else build_archetype("01_boot")
         self._base_archetype = self._pattern.name
         self._base_seed = self._pattern.seed
         self._scenes_dir = scenes_dir
@@ -130,6 +137,9 @@ class SequencerEngine:
         self._cmd_queue: queue.SimpleQueue[Command] = queue.SimpleQueue()
         self._undo_stack: list[Pattern] = []
         self._pending_scene: Pattern | None = None
+        self._section: SectionName = "groove"
+        self._pending_section: SectionName | None = None
+        self._auto_fill_bars: int = 4
         self._playing = True
         self._velocity_scale = 0.82
         self._cc_automation = True
@@ -211,6 +221,9 @@ class SequencerEngine:
             playing=self._playing,
             bar=self._current_bar,
             step_in_bar=self._step_in_bar,
+            section=self._section,
+            pending_section=self._pending_section,
+            auto_fill_bars=self._auto_fill_bars,
             undo_depth=len(self._undo_stack),
             max_jitter_ms=self.clock.stats.max_jitter_ms,
             status=self._status,
@@ -471,6 +484,22 @@ class SequencerEngine:
             )
             self._status = f"{self._pattern.synth.name} scale -> {key}"
 
+        elif isinstance(cmd, SetSection):
+            key = cmd.section.lower()
+            if key not in SECTION_NAMES:
+                avail = ", ".join(SECTION_NAMES)
+                self._status = f"Unknown section {cmd.section!r}. Use: {avail}"
+                return
+            sec: SectionName = key
+            self._pending_section = sec
+            self._status = f"Queued section -> {sec.upper()} (next bar)"
+
+        elif isinstance(cmd, SetAutoFill):
+            bars = max(0, min(16, int(cmd.bars)))
+            self._auto_fill_bars = bars
+            label = f"every {bars} bars" if bars > 0 else "OFF"
+            self._status = f"Auto-fill -> {label}"
+
     def _run_macro(self, name: str) -> None:
         key = name.lower()
         ch = self._map.channel
@@ -518,7 +547,13 @@ class SequencerEngine:
             self._pending_scene = None
             self.clock.set_bpm(self._pattern.bpm)
             self._midi_out.clear_cc_cache()
-            self._status = f"Active scene: {self._pattern.name}"
+            self._status = f"Active track: {self._pattern.name}"
+            scene_swapped = True
+
+        if is_bar_start and self._pending_section is not None:
+            self._section = self._pending_section
+            self._pending_section = None
+            self._status = f"Section -> {self._section.upper()}"
             scene_swapped = True
 
         if self._playing:
@@ -557,10 +592,35 @@ class SequencerEngine:
             swing_offset_ns = min(swing_offset_ns, step_duration_ns // 2)
 
         hit_base_ns = step_time_ns + swing_offset_ns
+        step_in_bar = step_index % 16
+        in_auto_fill = (
+            self._auto_fill_bars > 0
+            and self._section in ("groove", "peak")
+            and (self._current_bar % self._auto_fill_bars == 0)
+            and step_in_bar >= 12
+        )
+        vel_scale = (
+            min(0.94, self._velocity_scale * 1.08)
+            if self._section == "peak"
+            else self._velocity_scale
+        )
 
         for inst in INSTRUMENT_ORDER:
             track = self._pattern.tracks[inst]
             if track.muted or not track.steps:
+                continue
+
+            # Arrangement section filtering.
+            if self._section == "intro" and inst in (
+                Instrument.SD,
+                Instrument.HC,
+                Instrument.OH,
+                Instrument.RC,
+            ):
+                continue
+            if self._section == "break" and inst == Instrument.BD:
+                continue
+            if in_auto_fill and inst == Instrument.BD and step_in_bar >= 13:
                 continue
 
             local_idx = track.step_index_at(step_index)
@@ -568,7 +628,10 @@ class SequencerEngine:
             if not step.active:
                 continue
 
-            effective_prob = step.probability * self._pattern.density
+            section_prob_mult = (
+                0.55 if (self._section == "break" and inst == Instrument.CH) else 1.0
+            )
+            effective_prob = step.probability * self._pattern.density * section_prob_mult
             if effective_prob < 1.0 and self._rng.random() > effective_prob:
                 continue
 
@@ -590,7 +653,7 @@ class SequencerEngine:
             ratchet = max(1, min(4, step.ratchet))
             sub_dur_ns = max(4_000_000, step_duration_ns // ratchet)
             gate_ns = min(track.gate_ms * 1_000_000, max(2_000_000, sub_dur_ns - 2_000_000))
-            base_vel = max(16, min(127, round(step.velocity * self._velocity_scale)))
+            base_vel = max(16, min(127, round(step.velocity * vel_scale)))
 
             for r in range(ratchet):
                 on_ns = hit_base_ns + (r * sub_dur_ns)
@@ -605,13 +668,45 @@ class SequencerEngine:
                 flam_vel = max(16, round(base_vel * 0.58))
                 self._schedule_note(ch, note, flam_vel, flam_on, flam_off)
 
-        self._dispatch_synth(step_index, hit_base_ns, step_duration_ns)
+        if in_auto_fill:
+            self._dispatch_auto_fill(step_in_bar, hit_base_ns, step_duration_ns, vel_scale)
+
+        self._dispatch_synth(step_index, hit_base_ns, step_duration_ns, vel_scale)
+
+    def _dispatch_auto_fill(
+        self,
+        step_in_bar: int,
+        hit_base_ns: int,
+        step_duration_ns: int,
+        vel_scale: float,
+    ) -> None:
+        """Inject a crisp bar-end turnaround (LT -> SD -> SD 2x ratchet) before the next bar."""
+        ch = self._map.channel
+        gate_ns = min(22_000_000, max(4_000_000, step_duration_ns // 3))
+        if step_in_bar == 13 and not self._pattern.tracks[Instrument.LT].muted:
+            vel = max(16, min(127, round(98 * vel_scale)))
+            self._schedule_note(
+                ch, self._map.note_for(Instrument.LT), vel, hit_base_ns, hit_base_ns + gate_ns
+            )
+        elif step_in_bar == 14 and not self._pattern.tracks[Instrument.SD].muted:
+            vel = max(16, min(127, round(92 * vel_scale)))
+            self._schedule_note(
+                ch, self._map.note_for(Instrument.SD), vel, hit_base_ns, hit_base_ns + gate_ns
+            )
+        elif step_in_bar == 15 and not self._pattern.tracks[Instrument.SD].muted:
+            sd_note = self._map.note_for(Instrument.SD)
+            sub_dur = max(4_000_000, step_duration_ns // 2)
+            for r in range(2):
+                on_ns = hit_base_ns + (r * sub_dur)
+                vel = max(16, min(127, round((106 - r * 14) * vel_scale)))
+                self._schedule_note(ch, sd_note, vel, on_ns, on_ns + gate_ns)
 
     def _dispatch_synth(
         self,
         step_index: int,
         hit_base_ns: int,
         step_duration_ns: int,
+        vel_scale: float,
     ) -> None:
         synth = self._pattern.synth
         if synth is None or synth.muted or not synth.steps:
@@ -625,7 +720,7 @@ class SequencerEngine:
             return
 
         gate_ns = max(12_000_000, round(s_step.gate_steps * step_duration_ns))
-        vel = max(16, min(127, round(s_step.velocity * self._velocity_scale)))
+        vel = max(16, min(127, round(s_step.velocity * vel_scale)))
         for note in s_step.notes:
             self._schedule_note(synth.channel, note, vel, hit_base_ns, hit_base_ns + gate_ns)
 

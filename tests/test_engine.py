@@ -16,7 +16,9 @@ from tr8s_core.commands import (
     QueueScene,
     ResetArchetype,
     SaveScene,
+    SetAutoFill,
     SetBpm,
+    SetSection,
     SetSynthScale,
     SetSynthTranspose,
     SetTrackLength,
@@ -89,7 +91,7 @@ def _make_engine(
 
 
 def test_engine_dispatches_step_lock_before_note_on_and_ratchets() -> None:
-    pat = build_archetype("drexciya", seed=1, synth_channel=None)
+    pat = build_archetype("02_drexciya", seed=1, synth_channel=None)
     for tr in pat.tracks.values():
         tr.muted = True
     pat.lfos.clear()
@@ -163,8 +165,14 @@ def test_parse_colon_commands(tmp_path: Path) -> None:
     cmd, _, _ = parse_colon_command("mute bd", scenes_dir=tmp_path)
     assert cmd == ToggleMute(Instrument.BD)
 
-    cmd, _, _ = parse_colon_command("arch drexciya 42", scenes_dir=tmp_path)
-    assert cmd == LoadArchetype("drexciya", seed=42)
+    cmd, _, _ = parse_colon_command("arch 02_drexciya 42", scenes_dir=tmp_path)
+    assert cmd == LoadArchetype("02_drexciya", seed=42)
+
+    cmd, _, _ = parse_colon_command("sec break", scenes_dir=tmp_path)
+    assert cmd == SetSection("break")
+
+    cmd, _, _ = parse_colon_command("fill 8", scenes_dir=tmp_path)
+    assert cmd == SetAutoFill(8)
 
     cmd, _, quit_now = parse_colon_command("quit", scenes_dir=tmp_path)
     assert cmd is None
@@ -184,14 +192,14 @@ def test_reset_archetype_restores_clean_pattern_keeping_bpm_and_mutes() -> None:
 
     engine.submit(ResetArchetype())
     engine.drain_commands()
-    assert engine.pattern.name == "drexciya"
+    assert engine.pattern.name == "01_boot"
     assert engine.pattern.seed == 1312
     assert engine.pattern.bpm == 138.0
     assert engine.pattern.tracks[Instrument.CH].muted is True
 
 
 def test_cc_automation_toggle_and_velocity_headroom() -> None:
-    pat = build_archetype("drexciya", seed=1, synth_channel=None)
+    pat = build_archetype("02_drexciya", seed=1, synth_channel=None)
     for tr in pat.tracks.values():
         tr.muted = True
     pat.tracks[Instrument.HT] = Track(
@@ -212,7 +220,7 @@ def test_cc_automation_toggle_and_velocity_headroom() -> None:
 
 
 def test_synth_track_dispatches_on_channel_1_and_supports_transpose_and_mute() -> None:
-    pat = build_archetype("drexciya", seed=1, synth_channel=0)
+    pat = build_archetype("02_drexciya", seed=1, synth_channel=0)
     for tr in pat.tracks.values():
         tr.muted = True
     pat.lfos.clear()
@@ -248,3 +256,14 @@ def test_mutate_synth_only_leaves_drums_untouched_and_supports_scale() -> None:
     assert drums_after == drums_before
     assert engine.pattern.synth is not None
     assert engine.pattern.synth.steps[0].active is True
+
+
+def test_break_section_drops_kick_while_keeping_synth() -> None:
+    engine, port, _ = _make_engine()
+    engine.submit(SetSection("break"))
+    engine.clock.run_blocking(max_ticks=6)  # bar 1 step 0 applies pending section
+
+    bd_notes = [m for m in port.messages if m.type == "note_on" and m.channel == 9 and m.note == 36]
+    synth_notes = [m for m in port.messages if m.type == "note_on" and m.channel == 0]
+    assert bd_notes == []
+    assert len(synth_notes) == 1

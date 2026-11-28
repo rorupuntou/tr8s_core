@@ -190,6 +190,20 @@ class SetSynthScale:
     scale_name: str
 
 
+@dataclass(frozen=True, slots=True)
+class SetSection:
+    """Queue a live arrangement section change (intro, groove, peak, break)."""
+
+    section: str
+
+
+@dataclass(frozen=True, slots=True)
+class SetAutoFill:
+    """Configure automatic bar-end turnaround fills (0 = off, 4 or 8 bars)."""
+
+    bars: int
+
+
 type Command = (
     TogglePlay
     | ToggleCCAutomation
@@ -217,4 +231,6 @@ type Command = (
     | SetSynthLength
     | MutateSynth
     | SetSynthScale
+    | SetSection
+    | SetAutoFill
 )

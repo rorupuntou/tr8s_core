@@ -26,10 +26,12 @@ from tr8s_core.commands import (
     QueueScene,
     ResetArchetype,
     SaveScene,
+    SetAutoFill,
     SetBpm,
     SetDensity,
     SetGlobalCC,
     SetInstrumentCC,
+    SetSection,
     SetSwing,
     SetSynthLength,
     SetSynthScale,
@@ -132,6 +134,11 @@ def parse_colon_command(
             return SetSynthTranspose(int(args[0])), None, False
         if verb == "scale" and len(args) == 1:
             return SetSynthScale(args[0].lower()), None, False
+        if verb in ("sec", "section") and len(args) == 1:
+            return SetSection(args[0].lower()), None, False
+        if verb in ("fill", "autofill") and len(args) == 1:
+            bars = 0 if args[0].lower() in ("off", "none", "0") else int(args[0])
+            return SetAutoFill(bars), None, False
         if verb == "mutate":
             intensity = float(args[0]) if args else 0.25
             seed = int(args[1]) if len(args) >= 2 else None
@@ -185,17 +192,18 @@ def render_dashboard(
         if snap.cc_automation
         else f"{_ANSI_YELLOW}CC:OFF{_ANSI_RESET}"
     )
+    sec_pending = f"->{snap.pending_section.upper()}" if snap.pending_section else ""
+    sec_tag = f"{_ANSI_BOLD}{_ANSI_YELLOW}SEC:{snap.section.upper()}{sec_pending}{_ANSI_RESET}"
+    fill_tag = f"FILL:{snap.auto_fill_bars}B" if snap.auto_fill_bars > 0 else "FILL:OFF"
     pending_str = f" -> {snap.pending_scene} (next bar)" if snap.pending_scene else ""
 
     lines: list[str] = [
-        f"{_ANSI_BOLD}{_ANSI_CYAN}tr8s_core{_ANSI_RESET} | {state_tag} | {cc_tag} | "
+        f"{_ANSI_BOLD}{_ANSI_CYAN}tr8s_core{_ANSI_RESET} | {state_tag} | {sec_tag} | {cc_tag} | "
         f"BPM {_ANSI_BOLD}{snap.bpm:5.1f}{_ANSI_RESET} | "
-        f"VEL {round(snap.velocity_scale * 100):3d}% | "
-        f"DEN {round(snap.density * 100):3d}% | "
-        f"BAR {snap.bar:03d} | JIT {snap.max_jitter_ms:.2f}ms",
-        f"{_ANSI_DIM}Port: {port_name} (CH {channel_1based}) | "
-        f"Pattern: {snap.pattern_name}{pending_str} | "
-        f"Seed: {snap.seed} | Undo: {snap.undo_depth}{_ANSI_RESET}",
+        f"BAR {snap.bar:03d} | {fill_tag}",
+        f"{_ANSI_DIM}Track: {snap.pattern_name}{pending_str} | "
+        f"VEL {round(snap.velocity_scale * 100)}% | DEN {round(snap.density * 100)}% | "
+        f"Seed: {snap.seed} | JIT {snap.max_jitter_ms:.2f}ms{_ANSI_RESET}",
         "-" * 78,
         f"{'KEY':<3} {'TRK':<4} {'LEN':>3}  {'STATE':<10}  {'STEPS (1..16)':<18} {'HITS':>4}",
     ]
@@ -234,10 +242,10 @@ def render_dashboard(
             "-" * 78,
             f"{_ANSI_DIM}[1-9,0,'] Mute TR  [b] Mute Synth  [Space] Play  "
             f"[-/+] BPM ±1  [,/.] Den  [c] CC{_ANSI_RESET}",
-            f"{_ANSI_DIM}[m/M] Mutate All  [n/N] Mutate/New MS-5  [o/O] Oct -/+  "
-            f"[z] Undo  [x] Reset  [a/A] Scene (14){_ANSI_RESET}",
-            f"{_ANSI_DIM}[g/h] Scatter  [f] FM  [k] Kick  [r] Reset FX  "
-            f"[s] Save  [:] Cmd  [q] Quit{_ANSI_RESET}",
+            f"{_ANSI_DIM}[w] Intro  [e] Groove  [t] Peak  [y] Break  |  "
+            f"[a/A] Track (8)  [n/N] MS-5 Mutate/New  [o/O] Oct{_ANSI_RESET}",
+            f"{_ANSI_DIM}[m/M] Mutate All  [z] Undo  [x] Reset  [g/h] Scatter  "
+            f"[f] FM  [k] Kick  [s] Save  [:] Cmd  [q] Quit{_ANSI_RESET}",
         ]
     )
 
@@ -600,6 +608,14 @@ def _cmd_run(args: argparse.Namespace) -> int:
                     engine.submit(SetSynthTranspose(-12))
                 elif ch == "O":
                     engine.submit(SetSynthTranspose(12))
+                elif ch == "w":
+                    engine.submit(SetSection("intro"))
+                elif ch == "e":
+                    engine.submit(SetSection("groove"))
+                elif ch == "t":
+                    engine.submit(SetSection("peak"))
+                elif ch == "y":
+                    engine.submit(SetSection("break"))
                 elif ch in ("z", "u"):
                     engine.submit(Undo())
                 elif ch == "x":
@@ -721,8 +737,8 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--archetype",
         choices=ARCHETYPE_NAMES,
-        default="drexciya",
-        help="Initial electro archetype (default: drexciya).",
+        default="01_boot",
+        help="Initial live-set track (default: 01_boot).",
     )
     run.add_argument("--seed", type=int, default=1312, help="Initial RNG seed (default: 1312).")
     run.add_argument("--bpm", type=float, default=None, help="Override archetype initial BPM.")
