@@ -56,7 +56,7 @@ PING_PATTERN: dict[int, tuple[tuple[Instrument, int], ...]] = {
     15: ((Instrument.SD, 58),),
 }
 
-MUTE_KEYS: tuple[str, ...] = ("1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-")
+MUTE_KEYS: tuple[str, ...] = ("1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "'")
 KEY_TO_INSTRUMENT: dict[str, Instrument] = dict(zip(MUTE_KEYS, INSTRUMENT_ORDER, strict=True))
 
 # Minimal ANSI escape sequences.
@@ -187,8 +187,8 @@ def render_dashboard(
     lines.extend(
         [
             "-" * 78,
-            f"{_ANSI_DIM}[1-9,0,-] Mute  [Space] Play/Pause  "
-            f"[[/]] BPM ±1  [,/.] Density ±10%{_ANSI_RESET}",
+            f"{_ANSI_DIM}[1-9,0,'] Mute  [Space] Play/Pause  "
+            f"[-/+] BPM ±1  [,/.] Density ±10%{_ANSI_RESET}",
             f"{_ANSI_DIM}[m/M] Mutate  [z] Undo  [a] Archetype  [g/h] Scatter  "
             f"[f] FM Zap  [k] Kick  [s] Save  [:] Cmd  [q] Quit{_ANSI_RESET}",
         ]
@@ -437,9 +437,9 @@ def _cmd_run(args: argparse.Namespace) -> int:
                     engine.submit(ToggleMute(KEY_TO_INSTRUMENT[ch]))
                 elif ch == " ":
                     engine.submit(TogglePlay())
-                elif ch == "[":
+                elif ch == "-":
                     engine.submit(AdjustBpm(-1.0))
-                elif ch == "]":
+                elif ch == "+":
                     engine.submit(AdjustBpm(1.0))
                 elif ch == ",":
                     engine.submit(AdjustDensity(-0.10))
