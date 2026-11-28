@@ -1,20 +1,48 @@
-"""CLI entrypoints for tr8s_core."""
+"""CLI entrypoints and event-driven raw terminal dashboard for tr8s_core."""
 
 from __future__ import annotations
 
 import argparse
+import os
+import select
 import signal
 import sys
+import termios
+import threading
 import time
+import tty
 from collections.abc import Sequence
+from datetime import datetime
 from pathlib import Path
 
 from tr8s_core.clock import TICKS_PER_STEP, ClockEngine, EventPriority
+from tr8s_core.commands import (
+    AdjustBpm,
+    AdjustDensity,
+    Command,
+    LoadArchetype,
+    Mutate,
+    QueueScene,
+    SaveScene,
+    SetBpm,
+    SetDensity,
+    SetGlobalCC,
+    SetInstrumentCC,
+    SetSwing,
+    SetTrackLength,
+    ToggleLock,
+    ToggleMute,
+    TogglePlay,
+    TriggerMacro,
+    Undo,
+)
+from tr8s_core.engine import EngineSnapshot, SequencerEngine
 from tr8s_core.midi_out import MidiOut, list_output_ports
+from tr8s_core.patterns import ARCHETYPE_NAMES, INSTRUMENT_ORDER, build_archetype
+from tr8s_core.scenes import DEFAULT_SCENES_DIR, list_scenes
 from tr8s_core.tr8s_map import DEFAULT_PORT_HINT, Instrument, load_tr8s_map
 
 # 16-step broken electro pulse (132 BPM, Client_03 / Drexciya lineage).
-# Maps step index (0..15) -> tuple of (Instrument, velocity).
 PING_PATTERN: dict[int, tuple[tuple[Instrument, int], ...]] = {
     0: ((Instrument.BD, 122), (Instrument.CH, 95)),
     2: ((Instrument.CH, 72),),
@@ -27,6 +55,152 @@ PING_PATTERN: dict[int, tuple[tuple[Instrument, int], ...]] = {
     14: ((Instrument.OH, 102),),
     15: ((Instrument.SD, 58),),
 }
+
+MUTE_KEYS: tuple[str, ...] = ("1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-")
+KEY_TO_INSTRUMENT: dict[str, Instrument] = dict(zip(MUTE_KEYS, INSTRUMENT_ORDER, strict=True))
+
+# Minimal ANSI escape sequences.
+_ANSI_ALT_ON = "\x1b[?1049h\x1b[?25l"
+_ANSI_ALT_OFF = "\x1b[?25h\x1b[?1049l"
+_ANSI_HOME_CLEAR = "\x1b[H\x1b[2J"
+_ANSI_RESET = "\x1b[0m"
+_ANSI_BOLD = "\x1b[1m"
+_ANSI_DIM = "\x1b[2m"
+_ANSI_CYAN = "\x1b[36m"
+_ANSI_GREEN = "\x1b[32m"
+_ANSI_YELLOW = "\x1b[33m"
+_ANSI_RED = "\x1b[31m"
+
+
+def parse_colon_command(
+    line: str,
+    *,
+    scenes_dir: Path = DEFAULT_SCENES_DIR,
+) -> tuple[Command | None, str | None, bool]:
+    """Parse a Vim-style colon command line.
+
+    Returns `(command, info_message, should_quit)`.
+    """
+    parts = line.strip().split()
+    if not parts:
+        return None, None, False
+
+    verb = parts[0].lower()
+    args = parts[1:]
+
+    try:
+        if verb in ("q", "quit", "exit"):
+            return None, "Exiting...", True
+        if verb == "bpm" and len(args) == 1:
+            return SetBpm(float(args[0])), None, False
+        if verb == "swing" and len(args) == 1:
+            return SetSwing(float(args[0])), None, False
+        if verb == "density" and len(args) == 1:
+            val = float(args[0])
+            if val > 1.0:
+                val = val / 100.0
+            return SetDensity(val), None, False
+        if verb == "mute" and len(args) == 1:
+            return ToggleMute(Instrument(args[0].upper())), None, False
+        if verb == "lock" and len(args) == 1:
+            return ToggleLock(Instrument(args[0].upper())), None, False
+        if verb == "len" and len(args) == 2:
+            return SetTrackLength(Instrument(args[0].upper()), int(args[1])), None, False
+        if verb == "mutate":
+            intensity = float(args[0]) if args else 0.25
+            seed = int(args[1]) if len(args) >= 2 else None
+            return Mutate(intensity=intensity, seed=seed), None, False
+        if verb == "undo":
+            return Undo(), None, False
+        if verb == "arch" and len(args) >= 1:
+            seed = int(args[1]) if len(args) >= 2 else None
+            return LoadArchetype(args[0].lower(), seed=seed), None, False
+        if verb == "cc" and len(args) == 3:
+            return (
+                SetInstrumentCC(Instrument(args[0].upper()), args[1].lower(), int(args[2])),
+                None,
+                False,
+            )
+        if verb == "gcc" and len(args) == 2:
+            return SetGlobalCC(args[0].lower(), int(args[1])), None, False
+        if verb == "macro" and len(args) == 1:
+            return TriggerMacro(args[0].lower()), None, False
+        if verb == "save" and len(args) == 1:
+            return SaveScene(args[0]), None, False
+        if verb == "load" and len(args) == 1:
+            return QueueScene(args[0]), None, False
+        if verb == "scenes":
+            names = list_scenes(scenes_dir)
+            msg = "Scenes: " + (", ".join(names) if names else "(none)")
+            return None, msg, False
+    except (ValueError, KeyError) as exc:
+        return None, f"Invalid command: {exc}", False
+
+    return None, f"Unknown or malformed command: :{line}", False
+
+
+def render_dashboard(
+    snap: EngineSnapshot,
+    *,
+    port_name: str,
+    channel_1based: int,
+    command_mode: bool,
+    command_buf: str,
+    local_notice: str | None,
+) -> str:
+    """Render the event-driven ANSI terminal dashboard."""
+    state_tag = (
+        f"{_ANSI_GREEN}PLAY{_ANSI_RESET}" if snap.playing else f"{_ANSI_YELLOW}PAUSE{_ANSI_RESET}"
+    )
+    pending_str = f" -> {snap.pending_scene} (next bar)" if snap.pending_scene else ""
+
+    lines: list[str] = [
+        f"{_ANSI_BOLD}{_ANSI_CYAN}tr8s_core{_ANSI_RESET} | {state_tag} | "
+        f"BPM {_ANSI_BOLD}{snap.bpm:5.1f}{_ANSI_RESET} | "
+        f"SWG {snap.swing:.2f} | DEN {round(snap.density * 100):3d}% | "
+        f"BAR {snap.bar:03d} | JIT {snap.max_jitter_ms:.2f}ms",
+        f"{_ANSI_DIM}Port: {port_name} (CH {channel_1based}) | "
+        f"Pattern: {snap.pattern_name}{pending_str} | "
+        f"Seed: {snap.seed} | Undo: {snap.undo_depth}{_ANSI_RESET}",
+        "-" * 78,
+        f"{'KEY':<3} {'TRK':<4} {'LEN':>3}  {'STATE':<10}  {'STEPS (1..16)':<18} {'HITS':>4}",
+    ]
+
+    for key, tr in zip(MUTE_KEYS, snap.tracks, strict=True):
+        if tr.muted:
+            state = f"{_ANSI_RED}MUTE{_ANSI_RESET}"
+            pad = " " * 6
+        else:
+            state = f"{_ANSI_GREEN}ON  {_ANSI_RESET}"
+            pad = " " * 6
+        lock_tag = (
+            f"{_ANSI_YELLOW}LOCK{_ANSI_RESET}" if tr.locked else f"{_ANSI_DIM}    {_ANSI_RESET}"
+        )
+        mask_fmt = (
+            f"{_ANSI_DIM}{tr.step_mask:<16}{_ANSI_RESET}" if tr.muted else f"{tr.step_mask:<16}"
+        )
+        lines.append(
+            f" {key:<2} {tr.instrument.value:<4} {tr.length:>3}  {state}{lock_tag}{pad[:2]}  "
+            f"{mask_fmt}   {tr.active_steps:>2}"
+        )
+
+    lines.extend(
+        [
+            "-" * 78,
+            f"{_ANSI_DIM}[1-9,0,-] Mute  [Space] Play/Pause  "
+            f"[[/]] BPM ±1  [,/.] Density ±10%{_ANSI_RESET}",
+            f"{_ANSI_DIM}[m/M] Mutate  [z] Undo  [a] Archetype  [g/h] Scatter  "
+            f"[f] FM Zap  [k] Kick  [s] Save  [:] Cmd  [q] Quit{_ANSI_RESET}",
+        ]
+    )
+
+    footer = local_notice if local_notice else snap.status
+    if command_mode:
+        lines.append(f"{_ANSI_BOLD}:{command_buf}{_ANSI_RESET}_")
+    else:
+        lines.append(f"{_ANSI_CYAN}> {footer}{_ANSI_RESET}")
+
+    return _ANSI_HOME_CLEAR + "\r\n".join(lines) + "\r\n"
 
 
 def _cmd_ports() -> int:
@@ -121,6 +295,195 @@ def _cmd_ping(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_run(args: argparse.Namespace) -> int:
+    config_path = Path(args.config) if args.config else None
+    tr8s_map = load_tr8s_map(config_path)
+
+    if args.channel is not None:
+        if not (1 <= args.channel <= 16):
+            print(f"error: --channel must be in range 1..16, got {args.channel}", file=sys.stderr)
+            return 2
+        tr8s_map = type(tr8s_map)(
+            channel=args.channel - 1,
+            port_hint=tr8s_map.port_hint,
+            instruments=tr8s_map.instruments,
+            global_ccs=tr8s_map.global_ccs,
+        )
+
+    port_hint = args.port if args.port is not None else tr8s_map.port_hint
+    scenes_dir = Path(args.scenes_dir)
+    pattern = build_archetype(args.archetype, seed=args.seed)
+    if args.bpm is not None:
+        pattern.bpm = args.bpm
+
+    try:
+        midi_out = MidiOut.open(port_hint)
+    except (RuntimeError, LookupError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    latest_snap: EngineSnapshot | None = None
+    snap_lock = threading.Lock()
+    dirty = threading.Event()
+
+    def on_snapshot(snap: EngineSnapshot) -> None:
+        nonlocal latest_snap
+        with snap_lock:
+            latest_snap = snap
+        dirty.set()
+
+    engine = SequencerEngine(
+        midi_out,
+        tr8s_map,
+        pattern=pattern,
+        send_transport=not args.no_transport,
+        scenes_dir=scenes_dir,
+        on_snapshot=on_snapshot,
+    )
+
+    arch_idx = ARCHETYPE_NAMES.index(pattern.name) if pattern.name in ARCHETYPE_NAMES else 0
+    command_mode = False
+    command_buf = ""
+    local_notice: str | None = None
+    stop_requested = False
+
+    def _handle_signal(_signum: int, _frame: object) -> None:
+        nonlocal stop_requested
+        stop_requested = True
+
+    prev_sigint = signal.signal(signal.SIGINT, _handle_signal)
+    prev_sigterm = signal.signal(signal.SIGTERM, _handle_signal)
+
+    stdin_fd = sys.stdin.fileno()
+    is_tty = sys.stdin.isatty() and sys.stdout.isatty()
+    old_termios = termios.tcgetattr(stdin_fd) if is_tty else None
+
+    with midi_out:
+        try:
+            if is_tty:
+                tty.setraw(stdin_fd)
+                sys.stdout.write(_ANSI_ALT_ON)
+                sys.stdout.flush()
+
+            engine.start()
+
+            while not stop_requested:
+                if dirty.is_set() and is_tty:
+                    dirty.clear()
+                    with snap_lock:
+                        snap = latest_snap
+                    if snap is not None:
+                        frame = render_dashboard(
+                            snap,
+                            port_name=midi_out.port_name,
+                            channel_1based=tr8s_map.channel + 1,
+                            command_mode=command_mode,
+                            command_buf=command_buf,
+                            local_notice=local_notice,
+                        )
+                        sys.stdout.write(frame)
+                        sys.stdout.flush()
+
+                if not is_tty:
+                    time.sleep(0.05)
+                    continue
+
+                ready, _, _ = select.select([stdin_fd], [], [], 0.05)
+                if not ready:
+                    continue
+
+                ch = os.read(stdin_fd, 1).decode("utf-8", errors="ignore")
+                if not ch:
+                    continue
+
+                if ch == "\x03":  # Ctrl+C
+                    break
+
+                if command_mode:
+                    if ch in ("\r", "\n"):
+                        cmd, info, quit_now = parse_colon_command(
+                            command_buf, scenes_dir=scenes_dir
+                        )
+                        command_mode = False
+                        command_buf = ""
+                        local_notice = info
+                        if cmd is not None:
+                            engine.submit(cmd)
+                        if quit_now:
+                            break
+                        dirty.set()
+                    elif ch == "\x1b":  # Esc
+                        command_mode = False
+                        command_buf = ""
+                        local_notice = None
+                        dirty.set()
+                    elif ch in ("\x7f", "\x08"):  # Backspace
+                        command_buf = command_buf[:-1]
+                        dirty.set()
+                    elif ch.isprintable():
+                        command_buf += ch
+                        dirty.set()
+                    continue
+
+                # LIVE single-keypress controls.
+                local_notice = None
+                if ch == "q":
+                    break
+                if ch == ":":
+                    command_mode = True
+                    command_buf = ""
+                    dirty.set()
+                elif ch in KEY_TO_INSTRUMENT:
+                    engine.submit(ToggleMute(KEY_TO_INSTRUMENT[ch]))
+                elif ch == " ":
+                    engine.submit(TogglePlay())
+                elif ch == "[":
+                    engine.submit(AdjustBpm(-1.0))
+                elif ch == "]":
+                    engine.submit(AdjustBpm(1.0))
+                elif ch == ",":
+                    engine.submit(AdjustDensity(-0.10))
+                elif ch == ".":
+                    engine.submit(AdjustDensity(0.10))
+                elif ch == "m":
+                    engine.submit(Mutate(intensity=0.25))
+                elif ch == "M":
+                    engine.submit(Mutate(intensity=0.55))
+                elif ch in ("z", "u"):
+                    engine.submit(Undo())
+                elif ch == "a":
+                    arch_idx = (arch_idx + 1) % len(ARCHETYPE_NAMES)
+                    engine.submit(LoadArchetype(ARCHETYPE_NAMES[arch_idx]))
+                elif ch == "g":
+                    engine.submit(TriggerMacro("scatter_burst"))
+                elif ch == "h":
+                    engine.submit(TriggerMacro("scatter_off"))
+                elif ch == "f":
+                    engine.submit(TriggerMacro("fm_zap"))
+                elif ch == "k":
+                    engine.submit(TriggerMacro("drop_kick"))
+                elif ch == "r":
+                    engine.submit(TriggerMacro("reset_fx"))
+                elif ch == "s":
+                    stamp = datetime.now().strftime("jam_%H%M%S")
+                    engine.submit(SaveScene(stamp))
+        finally:
+            engine.stop()
+            if old_termios is not None:
+                termios.tcsetattr(stdin_fd, termios.TCSADRAIN, old_termios)
+                sys.stdout.write(_ANSI_ALT_OFF)
+                sys.stdout.flush()
+            signal.signal(signal.SIGINT, prev_sigint)
+            signal.signal(signal.SIGTERM, prev_sigterm)
+
+    stats = engine.clock.stats
+    print(
+        f"tr8s-core stopped | ticks={stats.ticks_sent} | steps={stats.steps_dispatched} "
+        f"| mean_jitter={stats.mean_jitter_ms:.3f}ms | max_jitter={stats.max_jitter_ms:.3f}ms"
+    )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the top-level CLI argument parser."""
     parser = argparse.ArgumentParser(
@@ -133,7 +496,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     ping = sub.add_parser("ping", help="Send a 16-step electro pulse to verify TR-8S timing.")
     ping.add_argument(
-        "--bpm", type=float, default=132.0, help="Master tempo in BPM (default: 132)."
+        "--bpm",
+        type=float,
+        default=132.0,
+        help="Master tempo in BPM (default: 132).",
     )
     ping.add_argument(
         "--port",
@@ -170,6 +536,45 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Optional number of 16-step bars to play before exiting automatically.",
     )
+
+    run = sub.add_parser("run", help="Launch the interactive live electro sequencer dashboard.")
+    run.add_argument(
+        "--archetype",
+        choices=ARCHETYPE_NAMES,
+        default="testbed",
+        help="Initial electro archetype (default: testbed).",
+    )
+    run.add_argument("--seed", type=int, default=1312, help="Initial RNG seed (default: 1312).")
+    run.add_argument("--bpm", type=float, default=None, help="Override archetype initial BPM.")
+    run.add_argument(
+        "--port",
+        type=str,
+        default=None,
+        help=f"Substring to match MIDI output port (default: {DEFAULT_PORT_HINT!r}).",
+    )
+    run.add_argument(
+        "--channel",
+        type=int,
+        default=None,
+        help="1-based MIDI channel override (1..16, default: 10).",
+    )
+    run.add_argument(
+        "--config",
+        type=str,
+        default=None,
+        help="Optional TOML file with TR-8S MIDI map overrides.",
+    )
+    run.add_argument(
+        "--scenes-dir",
+        type=str,
+        default=str(DEFAULT_SCENES_DIR),
+        help="Directory for JSON scene snapshots (default: scenes).",
+    )
+    run.add_argument(
+        "--no-transport",
+        action="store_true",
+        help="Send MIDI Clock (0xF8) without MIDI Start/Stop (0xFA/0xFC).",
+    )
     return parser
 
 
@@ -182,6 +587,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_ports()
     if args.command == "ping":
         return _cmd_ping(args)
+    if args.command == "run":
+        return _cmd_run(args)
     return 2
 
 

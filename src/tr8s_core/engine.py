@@ -1,0 +1,448 @@
+"""Core generative electro sequencer engine driven by ClockEngine and Commands."""
+
+from __future__ import annotations
+
+import queue
+import random
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+
+from tr8s_core.clock import ClockEngine, EventPriority
+from tr8s_core.commands import (
+    AdjustBpm,
+    AdjustDensity,
+    Command,
+    LoadArchetype,
+    Mutate,
+    QueueScene,
+    SaveScene,
+    SetBpm,
+    SetDensity,
+    SetGlobalCC,
+    SetInstrumentCC,
+    SetSwing,
+    SetTrackLength,
+    ToggleLock,
+    ToggleMute,
+    TogglePlay,
+    TriggerMacro,
+    Undo,
+)
+from tr8s_core.midi_out import MidiOut
+from tr8s_core.patterns import (
+    INSTRUMENT_ORDER,
+    Pattern,
+    build_archetype,
+    mutate_pattern,
+)
+from tr8s_core.scenes import DEFAULT_SCENES_DIR, load_scene, save_scene
+from tr8s_core.tr8s_map import Instrument, TR8SMap
+
+MAX_UNDO_DEPTH = 32
+FLAM_OFFSET_NS = 14_000_000  # 14 ms ghost hit offset
+
+
+@dataclass(frozen=True, slots=True)
+class TrackSummary:
+    """Immutable view of a single track for reactive UI rendering."""
+
+    instrument: Instrument
+    length: int
+    active_steps: int
+    muted: bool
+    locked: bool
+    step_mask: str
+
+
+@dataclass(frozen=True, slots=True)
+class EngineSnapshot:
+    """Immutable state snapshot emitted to the UI only on state or bar changes."""
+
+    pattern_name: str
+    pending_scene: str | None
+    seed: int
+    bpm: float
+    swing: float
+    density: float
+    playing: bool
+    bar: int
+    step_in_bar: int
+    undo_depth: int
+    max_jitter_ms: float
+    status: str
+    tracks: tuple[TrackSummary, ...]
+
+
+SnapshotCallback = Callable[[EngineSnapshot], None]
+
+
+class SequencerEngine:
+    """Connects polymetric Pattern state, Commands, ClockEngine, and MidiOut."""
+
+    def __init__(
+        self,
+        midi_out: MidiOut,
+        tr8s_map: TR8SMap,
+        *,
+        pattern: Pattern | None = None,
+        send_transport: bool = True,
+        scenes_dir: Path = DEFAULT_SCENES_DIR,
+        on_snapshot: SnapshotCallback | None = None,
+        clock_factory: Callable[..., ClockEngine] | None = None,
+    ) -> None:
+        self._midi_out = midi_out
+        self._map = tr8s_map
+        self._pattern = pattern.clone() if pattern is not None else build_archetype("testbed")
+        self._scenes_dir = scenes_dir
+        self._on_snapshot = on_snapshot
+
+        self._cmd_queue: queue.SimpleQueue[Command] = queue.SimpleQueue()
+        self._undo_stack: list[Pattern] = []
+        self._pending_scene: Pattern | None = None
+        self._playing = True
+        self._current_bar = 1
+        self._step_in_bar = 0
+        self._status = f"Ready ({self._pattern.name})"
+        self._rng = random.Random(self._pattern.seed)
+
+        factory = clock_factory if clock_factory is not None else ClockEngine
+        self.clock = factory(
+            midi_out,
+            bpm=self._pattern.bpm,
+            send_transport=send_transport,
+            on_step=self._on_step,
+        )
+
+    @property
+    def pattern(self) -> Pattern:
+        return self._pattern
+
+    def submit(self, command: Command) -> None:
+        """Enqueue a control command from any thread (CLI or future MIDI-in)."""
+        self._cmd_queue.put(command)
+
+    def start(self, *, max_ticks: int | None = None) -> None:
+        """Start the underlying real-time clock thread and emit initial snapshot."""
+        self._emit_snapshot()
+        self.clock.start(max_ticks=max_ticks)
+
+    def stop(self) -> None:
+        """Stop the clock cleanly and silence all active notes."""
+        self.clock.stop(panic=True)
+
+    def snapshot(self) -> EngineSnapshot:
+        """Build an immutable UI snapshot of the current engine state."""
+        summaries: list[TrackSummary] = []
+        for inst in INSTRUMENT_ORDER:
+            tr = self._pattern.tracks[inst]
+            mask = "".join(
+                "R" if (s.active and s.ratchet > 1) else ("#" if s.active else ".")
+                for s in tr.steps[:16]
+            )
+            summaries.append(
+                TrackSummary(
+                    instrument=inst,
+                    length=tr.length,
+                    active_steps=sum(1 for s in tr.steps if s.active),
+                    muted=tr.muted,
+                    locked=tr.locked,
+                    step_mask=mask,
+                )
+            )
+        return EngineSnapshot(
+            pattern_name=self._pattern.name,
+            pending_scene=self._pending_scene.name if self._pending_scene is not None else None,
+            seed=self._pattern.seed,
+            bpm=self.clock.bpm,
+            swing=self._pattern.swing,
+            density=self._pattern.density,
+            playing=self._playing,
+            bar=self._current_bar,
+            step_in_bar=self._step_in_bar,
+            undo_depth=len(self._undo_stack),
+            max_jitter_ms=self.clock.stats.max_jitter_ms,
+            status=self._status,
+            tracks=tuple(summaries),
+        )
+
+    def _emit_snapshot(self) -> None:
+        if self._on_snapshot is not None:
+            self._on_snapshot(self.snapshot())
+
+    def drain_commands(self) -> bool:
+        """Process all queued commands; returns True if any command was handled."""
+        changed = False
+        while True:
+            try:
+                cmd = self._cmd_queue.get_nowait()
+            except queue.Empty:
+                break
+            self._apply_command(cmd)
+            changed = True
+        return changed
+
+    def _push_undo(self) -> None:
+        self._undo_stack.append(self._pattern.clone())
+        if len(self._undo_stack) > MAX_UNDO_DEPTH:
+            self._undo_stack.pop(0)
+
+    def _apply_command(self, cmd: Command) -> None:
+        if isinstance(cmd, TogglePlay):
+            self._playing = not self._playing
+            if not self._playing:
+                self._midi_out.panic(send_stop=False)
+            self._status = "Playing" if self._playing else "Paused (clock running)"
+
+        elif isinstance(cmd, SetBpm):
+            new_bpm = self.clock.set_bpm(cmd.bpm)
+            self._pattern.bpm = new_bpm
+            self._status = f"BPM -> {new_bpm:.1f}"
+
+        elif isinstance(cmd, AdjustBpm):
+            new_bpm = self.clock.set_bpm(self.clock.bpm + cmd.delta)
+            self._pattern.bpm = new_bpm
+            self._status = f"BPM -> {new_bpm:.1f}"
+
+        elif isinstance(cmd, SetSwing):
+            self._pattern.swing = max(0.50, min(0.66, float(cmd.swing)))
+            self._status = f"Swing -> {self._pattern.swing:.2f}"
+
+        elif isinstance(cmd, SetDensity):
+            self._pattern.density = max(0.0, min(1.0, float(cmd.density)))
+            self._status = f"Density -> {round(self._pattern.density * 100)}%"
+
+        elif isinstance(cmd, AdjustDensity):
+            self._pattern.density = max(0.0, min(1.0, self._pattern.density + cmd.delta))
+            self._status = f"Density -> {round(self._pattern.density * 100)}%"
+
+        elif isinstance(cmd, ToggleMute):
+            tr = self._pattern.tracks[cmd.instrument]
+            tr.muted = not tr.muted
+            state = "MUTED" if tr.muted else "ON"
+            self._status = f"{cmd.instrument.value} -> {state}"
+
+        elif isinstance(cmd, ToggleLock):
+            tr = self._pattern.tracks[cmd.instrument]
+            tr.locked = not tr.locked
+            state = "LOCKED" if tr.locked else "UNLOCKED"
+            self._status = f"{cmd.instrument.value} -> {state}"
+
+        elif isinstance(cmd, SetTrackLength):
+            tr = self._pattern.tracks[cmd.instrument]
+            self._push_undo()
+            tr.resize(cmd.length)
+            self._status = f"{cmd.instrument.value} length -> {tr.length}"
+
+        elif isinstance(cmd, Mutate):
+            self._push_undo()
+            self._pattern = mutate_pattern(
+                self._pattern,
+                intensity=cmd.intensity,
+                seed=cmd.seed,
+            )
+            self._status = f"Mutated (seed={self._pattern.seed}, int={cmd.intensity:.2f})"
+
+        elif isinstance(cmd, Undo):
+            if not self._undo_stack:
+                self._status = "Nothing to undo"
+                return
+            self._pattern = self._undo_stack.pop()
+            self.clock.set_bpm(self._pattern.bpm)
+            self._status = f"Undo -> {self._pattern.name} (seed={self._pattern.seed})"
+
+        elif isinstance(cmd, LoadArchetype):
+            try:
+                next_pat = build_archetype(
+                    cmd.name,
+                    seed=cmd.seed if cmd.seed is not None else self._pattern.seed,
+                )
+            except ValueError as exc:
+                self._status = f"Error: {exc}"
+                return
+            self._pending_scene = next_pat
+            self._status = f"Queued archetype '{next_pat.name}' for next bar"
+
+        elif isinstance(cmd, SetGlobalCC):
+            try:
+                cc_num = self._map.global_cc(cmd.name)
+            except KeyError as exc:
+                self._status = f"Error: {exc}"
+                return
+            self._midi_out.send_cc(self._map.channel, cc_num, cmd.value, force=True)
+            self._status = f"Global CC {cmd.name} ({cc_num}) = {cmd.value}"
+
+        elif isinstance(cmd, SetInstrumentCC):
+            try:
+                cc_num = self._map.cc_for(cmd.instrument, cmd.param)
+            except KeyError as exc:
+                self._status = f"Error: {exc}"
+                return
+            self._midi_out.send_cc(self._map.channel, cc_num, cmd.value, force=True)
+            self._status = f"{cmd.instrument.value}.{cmd.param} (CC {cc_num}) = {cmd.value}"
+
+        elif isinstance(cmd, TriggerMacro):
+            self._run_macro(cmd.name)
+
+        elif isinstance(cmd, SaveScene):
+            try:
+                path = save_scene(self._pattern, cmd.name, scenes_dir=self._scenes_dir)
+                self._pattern.name = path.stem
+                self._status = f"Saved scene '{path.stem}'"
+            except ValueError as exc:
+                self._status = f"Error: {exc}"
+
+        elif isinstance(cmd, QueueScene):
+            try:
+                loaded = load_scene(cmd.name, scenes_dir=self._scenes_dir)
+            except (FileNotFoundError, ValueError) as exc:
+                self._status = f"Error: {exc}"
+                return
+            self._pending_scene = loaded
+            self._status = f"Queued scene '{loaded.name}' for next bar"
+
+    def _run_macro(self, name: str) -> None:
+        key = name.lower()
+        ch = self._map.channel
+        if key == "scatter_burst":
+            self._midi_out.send_cc(ch, self._map.global_cc("scatter_type"), 48, force=True)
+            self._midi_out.send_cc(ch, self._map.global_cc("scatter_depth"), 78, force=True)
+            self._midi_out.send_cc(ch, self._map.global_cc("scatter_sw"), 127, force=True)
+            self._status = "Macro: SCATTER BURST ON"
+        elif key == "scatter_off":
+            self._midi_out.send_cc(ch, self._map.global_cc("scatter_sw"), 0, force=True)
+            self._midi_out.send_cc(ch, self._map.global_cc("scatter_depth"), 0, force=True)
+            self._status = "Macro: SCATTER OFF"
+        elif key == "fm_zap":
+            self._midi_out.send_cc(ch, self._map.cc_for(Instrument.HT, "ctrl"), 116, force=True)
+            self._midi_out.send_cc(ch, self._map.cc_for(Instrument.MT, "ctrl"), 108, force=True)
+            self._midi_out.send_cc(ch, self._map.cc_for(Instrument.HT, "decay"), 20, force=True)
+            self._status = "Macro: FM ZAP"
+        elif key == "drop_kick":
+            bd = self._pattern.tracks[Instrument.BD]
+            bd.muted = not bd.muted
+            self._status = "Macro: KICK DROPPED" if bd.muted else "Macro: KICK BACK"
+        elif key == "reset_fx":
+            self._midi_out.clear_cc_cache()
+            self._midi_out.send_cc(ch, self._map.global_cc("scatter_sw"), 0, force=True)
+            self._midi_out.send_cc(ch, self._map.global_cc("reverb_level"), 28, force=True)
+            self._midi_out.send_cc(ch, self._map.global_cc("delay_level"), 20, force=True)
+            self._midi_out.send_cc(ch, self._map.global_cc("master_fx_ctrl"), 64, force=True)
+            self._status = "Macro: FX RESET"
+        else:
+            self._status = f"Unknown macro: {name!r}"
+
+    def _on_step(self, step_index: int, step_time_ns: int, step_duration_ns: int) -> None:
+        cmds_handled = self.drain_commands()
+
+        is_bar_start = step_index % 16 == 0
+        self._current_bar = (step_index // 16) + 1
+        self._step_in_bar = step_index % 16
+
+        scene_swapped = False
+        if is_bar_start and self._pending_scene is not None:
+            self._push_undo()
+            self._pattern = self._pending_scene.clone()
+            self._pending_scene = None
+            self.clock.set_bpm(self._pattern.bpm)
+            self._midi_out.clear_cc_cache()
+            self._status = f"Active scene: {self._pattern.name}"
+            scene_swapped = True
+
+        if self._playing:
+            self._dispatch_lfos(step_index, step_time_ns)
+            self._dispatch_tracks(step_index, step_time_ns, step_duration_ns)
+
+        if cmds_handled or is_bar_start or scene_swapped:
+            self._emit_snapshot()
+
+    def _dispatch_lfos(self, step_index: int, step_time_ns: int) -> None:
+        ch = self._map.channel
+        for lfo in self._pattern.lfos:
+            if not lfo.enabled:
+                continue
+            cc_num = self._map.cc_for(lfo.instrument, lfo.param)
+            val = lfo.value_at(step_index)
+
+            def _send_lfo(c: int = ch, cc: int = cc_num, v: int = val) -> None:
+                self._midi_out.send_cc(c, cc, v)
+
+            self.clock.schedule(step_time_ns, EventPriority.CC, _send_lfo)
+
+    def _dispatch_tracks(
+        self,
+        step_index: int,
+        step_time_ns: int,
+        step_duration_ns: int,
+    ) -> None:
+        ch = self._map.channel
+        # Micro-swing offset on odd 16th-note steps (0.50 = straight, 0.66 = heavy shuffle).
+        swing_offset_ns = 0
+        if step_index % 2 == 1 and self._pattern.swing > 0.50:
+            swing_ratio = (self._pattern.swing - 0.50) * 2.0
+            swing_offset_ns = round(swing_ratio * step_duration_ns)
+            swing_offset_ns = min(swing_offset_ns, step_duration_ns // 2)
+
+        hit_base_ns = step_time_ns + swing_offset_ns
+
+        for inst in INSTRUMENT_ORDER:
+            track = self._pattern.tracks[inst]
+            if track.muted or not track.steps:
+                continue
+
+            local_idx = track.step_index_at(step_index)
+            step = track.steps[local_idx]
+            if not step.active:
+                continue
+
+            effective_prob = step.probability * self._pattern.density
+            if effective_prob < 1.0 and self._rng.random() > effective_prob:
+                continue
+
+            note = self._map.note_for(inst)
+
+            # Dispatch step-locks with EventPriority.CC right before NOTE_ON.
+            for param_name, cc_val in step.cc_locks.items():
+                try:
+                    cc_num = self._map.cc_for(inst, param_name)
+                except KeyError:
+                    continue
+
+                def _send_lock(c: int = ch, cc: int = cc_num, v: int = cc_val) -> None:
+                    self._midi_out.send_cc(c, cc, v)
+
+                self.clock.schedule(hit_base_ns, EventPriority.CC, _send_lock)
+
+            ratchet = max(1, min(4, step.ratchet))
+            sub_dur_ns = max(4_000_000, step_duration_ns // ratchet)
+            gate_ns = min(track.gate_ms * 1_000_000, max(2_000_000, sub_dur_ns - 2_000_000))
+
+            for r in range(ratchet):
+                on_ns = hit_base_ns + (r * sub_dur_ns)
+                off_ns = on_ns + gate_ns
+                # Subtle velocity decay on rapid ratchet repeats for electro groove.
+                vel = max(24, round(step.velocity * (1.0 - 0.14 * r)))
+                self._schedule_note(ch, note, vel, on_ns, off_ns)
+
+            if step.flam and ratchet == 1:
+                flam_on = hit_base_ns + min(FLAM_OFFSET_NS, step_duration_ns // 3)
+                flam_off = flam_on + max(2_000_000, gate_ns // 2)
+                flam_vel = max(24, round(step.velocity * 0.58))
+                self._schedule_note(ch, note, flam_vel, flam_on, flam_off)
+
+    def _schedule_note(
+        self,
+        channel: int,
+        note: int,
+        velocity: int,
+        on_ns: int,
+        off_ns: int,
+    ) -> None:
+        def _note_on(c: int = channel, n: int = note, v: int = velocity) -> None:
+            self._midi_out.send_note_on(c, n, v)
+
+        def _note_off(c: int = channel, n: int = note) -> None:
+            self._midi_out.send_note_off(c, n)
+
+        self.clock.schedule(on_ns, EventPriority.NOTE_ON, _note_on)
+        self.clock.schedule(off_ns, EventPriority.NOTE_OFF, _note_off)

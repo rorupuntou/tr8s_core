@@ -1,0 +1,154 @@
+"""Decoupled control commands consumed by SequencerEngine.
+
+Both the terminal UI (`cli.py`) and future external MIDI controllers (`midi_in.py`)
+translate user input into these immutable command objects and enqueue them onto the
+engine's non-blocking command queue.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from tr8s_core.tr8s_map import Instrument
+
+
+@dataclass(frozen=True, slots=True)
+class TogglePlay:
+    """Pause or resume step triggering while keeping the session alive."""
+
+
+@dataclass(frozen=True, slots=True)
+class SetBpm:
+    """Set master tempo in BPM."""
+
+    bpm: float
+
+
+@dataclass(frozen=True, slots=True)
+class AdjustBpm:
+    """Adjust master tempo by a relative delta in BPM."""
+
+    delta: float
+
+
+@dataclass(frozen=True, slots=True)
+class SetSwing:
+    """Set 16th-note swing ratio (0.50 = straight, up to 0.66)."""
+
+    swing: float
+
+
+@dataclass(frozen=True, slots=True)
+class SetDensity:
+    """Set global probability multiplier (0.0..1.0)."""
+
+    density: float
+
+
+@dataclass(frozen=True, slots=True)
+class AdjustDensity:
+    """Adjust global density by a relative delta."""
+
+    delta: float
+
+
+@dataclass(frozen=True, slots=True)
+class ToggleMute:
+    """Mute or unmute an instrument track."""
+
+    instrument: Instrument
+
+
+@dataclass(frozen=True, slots=True)
+class ToggleLock:
+    """Lock or unlock an instrument track so mutations leave it untouched."""
+
+    instrument: Instrument
+
+
+@dataclass(frozen=True, slots=True)
+class SetTrackLength:
+    """Change a track's polymetric step length (1..64)."""
+
+    instrument: Instrument
+    length: int
+
+
+@dataclass(frozen=True, slots=True)
+class Mutate:
+    """Apply a seeded musical mutation to all unlocked tracks."""
+
+    intensity: float = 0.25
+    seed: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Undo:
+    """Restore the previous pattern snapshot from the undo stack."""
+
+
+@dataclass(frozen=True, slots=True)
+class LoadArchetype:
+    """Switch to a built-in electro archetype (quantized to the next bar)."""
+
+    name: str
+    seed: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class SetGlobalCC:
+    """Transmit a global/FX Control Change by symbolic name."""
+
+    name: str
+    value: int
+
+
+@dataclass(frozen=True, slots=True)
+class SetInstrumentCC:
+    """Transmit an instrument parameter Control Change (tune, decay, level, ctrl)."""
+
+    instrument: Instrument
+    param: str
+    value: int
+
+
+@dataclass(frozen=True, slots=True)
+class TriggerMacro:
+    """Execute a live performance CC/pattern macro."""
+
+    name: str
+
+
+@dataclass(frozen=True, slots=True)
+class SaveScene:
+    """Persist the current pattern snapshot to disk."""
+
+    name: str
+
+
+@dataclass(frozen=True, slots=True)
+class QueueScene:
+    """Load a scene from disk and queue it for bar-quantized switching."""
+
+    name: str
+
+
+type Command = (
+    TogglePlay
+    | SetBpm
+    | AdjustBpm
+    | SetSwing
+    | SetDensity
+    | AdjustDensity
+    | ToggleMute
+    | ToggleLock
+    | SetTrackLength
+    | Mutate
+    | Undo
+    | LoadArchetype
+    | SetGlobalCC
+    | SetInstrumentCC
+    | TriggerMacro
+    | SaveScene
+    | QueueScene
+)
