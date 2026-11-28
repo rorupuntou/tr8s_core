@@ -24,6 +24,7 @@ from tr8s_core.commands import (
     SetSynthTranspose,
     SetTrackLength,
     SetVelocityScale,
+    ToggleBpmLock,
     ToggleCCAutomation,
     ToggleLock,
     ToggleMute,
@@ -222,7 +223,7 @@ def test_cc_automation_toggle_and_velocity_headroom() -> None:
 
 
 def test_synth_track_dispatches_on_channel_1_and_supports_transpose_and_mute() -> None:
-    pat = build_archetype("02_drexciya", seed=1, synth_channel=0)
+    pat = build_archetype("02_drexciya", seed=1, synth_channel=0, poly_channel=None)
     for tr in pat.tracks.values():
         tr.muted = True
     pat.lfos.clear()
@@ -233,7 +234,7 @@ def test_synth_track_dispatches_on_channel_1_and_supports_transpose_and_mute() -
 
     synth_notes = [m for m in port.messages if m.type == "note_on" and m.channel == 0]
     assert len(synth_notes) == 1
-    assert synth_notes[0].note == 38  # C2 (36) + 2 semitones = D2 (38)
+    assert synth_notes[0].note == 39  # C#2 (37) + 2 semitones = Eb2 (39)
 
     port.messages.clear()
     engine.submit(ToggleSynthMute())
@@ -267,10 +268,34 @@ def test_break_section_drops_kick_while_keeping_synth() -> None:
 
     bd_notes = [m for m in port.messages if m.type == "note_on" and m.channel == 9 and m.note == 36]
     synth_notes = [m for m in port.messages if m.type == "note_on" and m.channel == 0]
-    poly_notes = [m for m in port.messages if m.type == "note_on" and m.channel == 1]
+    poly_notes = [m for m in port.messages if m.type == "note_on" and m.channel == 2]
     assert bd_notes == []
     assert len(synth_notes) == 1
-    assert len(poly_notes) == 3  # 3-voice chord on Poly D (CH 2)
+    assert len(poly_notes) == 3  # 3-voice dissonant voicing on Poly D (CH 3)
+
+
+def test_progressive_pad_and_bass_sections_and_bpm_lock() -> None:
+    engine, port, _ = _make_engine()
+    engine.submit(SetSection("pad"))
+    engine.clock.run_blocking(max_ticks=6)
+    assert [m for m in port.messages if m.type == "note_on" and m.channel == 9] == []
+    assert [m for m in port.messages if m.type == "note_on" and m.channel == 0] == []
+    assert len([m for m in port.messages if m.type == "note_on" and m.channel == 2]) == 3
+
+    port.messages.clear()
+    engine.submit(SetSection("bass"))
+    engine.clock.run_blocking(max_ticks=6)
+    assert [m for m in port.messages if m.type == "note_on" and m.channel == 9] == []
+    assert len([m for m in port.messages if m.type == "note_on" and m.channel == 0]) == 1
+    assert len([m for m in port.messages if m.type == "note_on" and m.channel == 2]) == 3
+
+    # BPM lock keeps current tempo when switching to another track.
+    engine.submit(SetBpm(132.5))
+    engine.submit(ToggleBpmLock())
+    engine.submit(LoadArchetype("06_drukqs"))
+    engine.clock.run_blocking(max_ticks=6)
+    assert engine.pattern.name == "06_drukqs"
+    assert engine.clock.bpm == 132.5
 
 
 def test_polyd_sysex_payload_and_mute_mutate() -> None:
@@ -281,4 +306,4 @@ def test_polyd_sysex_payload_and_mute_mutate() -> None:
     engine.submit(MutatePoly(regenerate=True, seed=333))
     engine.submit(TogglePolyMute())
     engine.clock.run_blocking(max_ticks=6)
-    assert [m for m in port.messages if m.type == "note_on" and m.channel == 1] == []
+    assert [m for m in port.messages if m.type == "note_on" and m.channel == 2] == []

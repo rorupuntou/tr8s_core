@@ -73,7 +73,7 @@ def test_scene_roundtrip(tmp_path: Path) -> None:
     assert reloaded.tracks[Instrument.CH].muted is True
     assert reloaded.tracks[Instrument.LT].length == 14
     assert reloaded.synth is not None
-    assert reloaded.synth.root == 36
+    assert reloaded.synth.root == 37
 
 
 def test_scene_rejects_unsafe_name(tmp_path: Path) -> None:

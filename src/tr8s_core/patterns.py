@@ -10,9 +10,9 @@ from typing import Literal
 from tr8s_core.tr8s_map import Instrument
 
 Waveform = Literal["sine", "tri", "saw", "sh"]
-SectionName = Literal["intro", "groove", "peak", "break"]
+SectionName = Literal["pad", "bass", "pulse", "groove", "peak", "break"]
 
-SECTION_NAMES: tuple[SectionName, ...] = ("intro", "groove", "peak", "break")
+SECTION_NAMES: tuple[SectionName, ...] = ("pad", "bass", "pulse", "groove", "peak", "break")
 
 INSTRUMENT_ORDER: tuple[Instrument, ...] = (
     Instrument.BD,
@@ -56,18 +56,36 @@ _ELECTRO_KICK_SLOTS: tuple[int, ...] = (2, 3, 6, 8, 10, 11, 14)
 _ELECTRO_SNARE_GHOST_SLOTS: tuple[int, ...] = (7, 9, 11, 14, 15)
 _PHRASE_END_SLOTS: tuple[int, ...] = (7, 14, 15, 23, 30, 31)
 
-# Dark scales (semitone intervals from root) for electro / IDM synth lines.
-SCALE_MINOR: tuple[int, ...] = (0, 2, 3, 5, 7, 8, 10)
-SCALE_PHRYGIAN: tuple[int, ...] = (0, 1, 3, 5, 7, 8, 10)
-SCALE_DORIAN: tuple[int, ...] = (0, 2, 3, 5, 7, 9, 10)
+# Dissonant / intervallic scales built on minor 2nds (1) and tritones / aug 4ths (6).
+SCALE_TRITONE_CELL: tuple[int, ...] = (0, 1, 6, 7, 11)
+SCALE_OCTATONIC: tuple[int, ...] = (0, 1, 3, 4, 6, 7, 9, 10)
 SCALE_LOCRIAN: tuple[int, ...] = (0, 1, 3, 5, 6, 8, 10)
+SCALE_HUNGARIAN: tuple[int, ...] = (0, 2, 3, 6, 7, 8, 11)
+SCALE_PHRYGIAN: tuple[int, ...] = (0, 1, 3, 5, 7, 8, 10)
+SCALE_MINOR: tuple[int, ...] = (0, 2, 3, 5, 7, 8, 10)
+SCALE_DORIAN: tuple[int, ...] = (0, 2, 3, 5, 7, 9, 10)
 
 SCALES_BY_NAME: dict[str, tuple[int, ...]] = {
-    "minor": SCALE_MINOR,
-    "phrygian": SCALE_PHRYGIAN,
-    "dorian": SCALE_DORIAN,
+    "tritone": SCALE_TRITONE_CELL,
+    "octatonic": SCALE_OCTATONIC,
     "locrian": SCALE_LOCRIAN,
+    "hungarian": SCALE_HUNGARIAN,
+    "phrygian": SCALE_PHRYGIAN,
+    "minor": SCALE_MINOR,
+    "dorian": SCALE_DORIAN,
 }
+
+# Signature dissonant 3-voice interval voicings for Poly D (minor 2nds, tritones, open clusters).
+_DISSONANT_VOICINGS: tuple[tuple[int, int, int], ...] = (
+    (0, 6, 7),  # root + tritone + 5th (semitone rub at top)
+    (0, 1, 7),  # root + minor 2nd + 5th
+    (0, 6, 13),  # root + tritone + minor 9th (wide dark pad)
+    (0, 5, 6),  # root + 4th + aug 4th (tight upper rub)
+    (0, 6, 11),  # root + tritone + maj 7th
+    (0, 1, 6),  # root + b2 + tritone (pure dread)
+    (1, 6, 12),  # b2 + tritone + octave
+    (0, 7, 13),  # root + 5th + minor 9th
+)
 
 
 @dataclass(slots=True)
@@ -397,274 +415,263 @@ def _synth_from_map(
 
 
 def build_synth_for_archetype(name: str, *, channel: int = 0) -> SynthTrack:
-    """Create a hypnotic, club-ready mono bass/lead riff for each of the 8 live-set tracks."""
+    """Create a dark, intervallic mono MS-5 riff built on minor 2nds (1) and tritones (6)."""
     key = name.lower()
 
     if key == "01_boot":
-        # C Phrygian (128 BPM): hypnotic pedal C2 + dark b2 (Db2) tension + C3 octave pop.
+        # Opening track (128 BPM, C tritone cell): slow, deliberate pedal C2 -> Db2 -> F#2.
         return _synth_from_map(
             32,
             root=36,  # C2
-            scale=SCALE_PHRYGIAN,
+            scale=SCALE_TRITONE_CELL,
             hits={
-                0: (0, 114, 1.0, 0.70),
-                2: (0, 96, 1.0, 0.55),
-                3: (12, 108, 1.0, 0.50),
-                6: (0, 110, 1.0, 0.65),
-                8: (1, 114, 1.0, 1.15),  # slide Db2 -> C2
-                10: (0, 108, 1.0, 0.65),
-                14: (7, 106, 1.0, 0.75),
-                16: (0, 114, 1.0, 0.70),
-                18: (0, 96, 1.0, 0.55),
-                19: (12, 108, 1.0, 0.50),
-                22: (3, 112, 1.0, 0.65),
-                24: (1, 114, 1.0, 1.15),
-                26: (0, 108, 1.0, 0.60),
-                28: (-2, 104, 1.0, 0.60),  # Bb1 pickup
-                30: (1, 112, 1.0, 0.85),
+                0: (0, 114, 1.0, 1.40),
+                6: (1, 108, 1.0, 1.15),
+                8: (0, 110, 1.0, 0.90),
+                14: (6, 112, 1.0, 1.25),
+                16: (0, 114, 1.0, 1.40),
+                22: (6, 110, 1.0, 0.85),
+                24: (7, 108, 1.0, 1.15),
+                26: (6, 112, 1.0, 0.90),
+                30: (-1, 112, 1.0, 1.15),
             },
             channel=channel,
         )
 
     if key == "02_drexciya":
-        # C Phrygian (131 BPM): classic rolling 16th electro bassline with octave hooks & slides.
+        # C# Octatonic (131 BPM — +1 semitone shift from 01_boot): rolling electro bass + b2/#4.
         return _synth_from_map(
             32,
-            root=36,  # C2
-            scale=SCALE_PHRYGIAN,
+            root=37,  # C#2
+            scale=SCALE_OCTATONIC,
             hits={
                 0: (0, 116, 1.0, 0.65),
                 2: (0, 100, 1.0, 0.50),
-                3: (12, 112, 1.0, 0.50),
-                5: (0, 98, 1.0, 0.50),
-                6: (3, 112, 1.0, 0.65),
-                8: (0, 106, 1.0, 0.55),
-                10: (7, 114, 1.0, 0.65),
-                11: (8, 106, 1.0, 1.15),  # slide Ab2 -> G2
-                12: (7, 108, 1.0, 0.55),
-                14: (3, 110, 1.0, 0.70),
+                3: (1, 112, 1.0, 1.15),
+                6: (6, 114, 1.0, 0.70),
+                8: (0, 108, 1.0, 0.55),
+                10: (7, 112, 1.0, 0.60),
+                11: (6, 108, 1.0, 1.15),
+                14: (1, 112, 1.0, 0.75),
                 16: (0, 116, 1.0, 0.65),
-                18: (0, 100, 1.0, 0.50),
-                19: (12, 112, 1.0, 0.50),
-                22: (10, 110, 1.0, 0.65),
-                24: (8, 112, 1.0, 1.15),
-                26: (7, 114, 1.0, 0.65),
-                28: (3, 106, 1.0, 0.55),
-                30: (1, 114, 1.0, 0.85),  # dark Phrygian turnaround
+                18: (12, 108, 1.0, 0.50),
+                19: (13, 114, 1.0, 1.15),
+                22: (6, 112, 1.0, 0.65),
+                24: (7, 110, 1.0, 0.60),
+                26: (6, 114, 1.0, 1.15),
+                30: (-1, 114, 1.0, 0.85),
             },
             channel=channel,
         )
 
     if key == "03_broken":
-        # G Minor (133 BPM): syncopated UK broken-electro bass locking with displaced snares.
+        # G Locrian (133 BPM — tritone from C#): syncopated broken bass leaning on b2 & b5.
         return _synth_from_map(
             32,
             root=43,  # G2
-            scale=SCALE_MINOR,
+            scale=SCALE_LOCRIAN,
             hits={
                 0: (0, 116, 1.0, 0.80),
                 3: (-12, 106, 1.0, 0.60),
-                5: (3, 112, 1.0, 0.65),
-                8: (5, 114, 1.0, 1.15),  # slide C3 -> Bb2
-                10: (3, 108, 1.0, 0.60),
-                14: (-2, 112, 1.0, 0.80),  # F2
+                5: (1, 112, 1.0, 1.15),
+                8: (6, 116, 1.0, 0.85),
+                11: (5, 108, 1.0, 0.60),
+                14: (1, 112, 1.0, 0.80),
                 16: (0, 116, 1.0, 0.80),
-                19: (-12, 106, 1.0, 0.60),
-                21: (7, 114, 1.0, 0.65),
-                24: (5, 112, 1.0, 0.65),
-                26: (3, 110, 1.0, 1.15),
-                29: (-5, 112, 1.0, 0.75),  # D2 -> G2
+                19: (-6, 112, 1.0, 0.75),
+                21: (1, 112, 1.0, 0.65),
+                24: (6, 116, 1.0, 1.15),
+                27: (7, 108, 1.0, 0.60),
+                29: (-1, 114, 1.0, 0.85),
             },
             channel=channel,
         )
 
     if key == "04_fifteen":
-        # D Minor (133 BPM, 20 steps = 5/4): motorik hypnotic 5/4 bassline (Radiohead 15 Step).
+        # F# Hungarian (133 BPM, 20 steps = 5/4 — -1 semitone from G): #4 + maj7 5/4 tension.
         return _synth_from_map(
             20,
-            root=38,  # D2
-            scale=SCALE_MINOR,
+            root=42,  # F#2
+            scale=SCALE_HUNGARIAN,
             hits={
-                0: (0, 116, 1.0, 0.70),
-                2: (0, 98, 1.0, 0.50),
-                3: (3, 110, 1.0, 0.65),
-                5: (5, 112, 1.0, 0.65),
+                0: (0, 116, 1.0, 0.75),
+                3: (6, 112, 1.0, 0.70),
+                5: (7, 110, 1.0, 1.15),
                 8: (0, 114, 1.0, 0.70),
-                10: (7, 114, 1.0, 1.15),  # slide A2 -> G2
-                12: (5, 108, 1.0, 0.65),
-                14: (3, 106, 1.0, 0.55),
-                15: (10, 114, 1.0, 0.70),  # C3 hook
-                18: (7, 108, 1.0, 0.70),
+                10: (11, 114, 1.0, 0.75),
+                12: (6, 112, 1.0, 0.70),
+                15: (1, 114, 1.0, 1.15),
+                18: (-1, 110, 1.0, 0.75),
             },
             channel=channel,
         )
 
     if key == "05_testbed":
-        # A Phrygian (135 BPM): relentless rolling acid-electro club riff (Client_03 peak).
+        # F Tritone Cell (135 BPM — -1 semitone from F#): relentless Client_03 acid-dissonance.
         return _synth_from_map(
             32,
-            root=33,  # A1
-            scale=SCALE_PHRYGIAN,
+            root=41,  # F2
+            scale=SCALE_TRITONE_CELL,
             hits={
                 0: (0, 118, 1.0, 0.60),
-                2: (12, 108, 1.0, 0.50),
-                3: (0, 104, 1.0, 0.50),
-                6: (1, 114, 1.0, 1.15),  # Bb1 slide
-                8: (0, 112, 1.0, 0.55),
-                10: (12, 112, 1.0, 0.50),
-                12: (7, 114, 1.0, 0.65),
-                14: (3, 110, 1.0, 0.65),
+                2: (1, 112, 1.0, 0.50),
+                3: (0, 106, 1.0, 0.50),
+                6: (6, 116, 1.0, 1.15),
+                8: (7, 112, 1.0, 0.55),
+                10: (6, 114, 1.0, 0.60),
+                12: (1, 112, 1.0, 0.60),
+                14: (-1, 114, 1.0, 0.75),
                 16: (0, 118, 1.0, 0.60),
-                18: (12, 108, 1.0, 0.50),
-                19: (13, 114, 1.0, 1.15),  # Bb2 high acid accent
-                22: (12, 110, 1.0, 0.55),
-                24: (7, 114, 1.0, 0.65),
-                26: (8, 112, 1.0, 1.15),  # F2 -> E2
-                28: (7, 110, 1.0, 0.55),
-                30: (1, 114, 1.0, 0.80),
+                18: (12, 110, 1.0, 0.50),
+                19: (13, 116, 1.0, 1.15),
+                22: (6, 114, 1.0, 0.65),
+                24: (11, 114, 1.0, 0.60),
+                26: (6, 114, 1.0, 1.15),
+                28: (1, 112, 1.0, 0.55),
+                30: (-6, 116, 1.0, 0.85),
             },
             channel=channel,
         )
 
     if key == "06_drukqs":
-        # E Phrygian (136 BPM): high-energy braindance/electro hook with crisp octave leaps.
+        # E Octatonic (136 BPM — -1 semitone from F): erratic Aphex/Bogdan b2 + tritone leaps.
         return _synth_from_map(
             32,
             root=40,  # E2
-            scale=SCALE_PHRYGIAN,
+            scale=SCALE_OCTATONIC,
             hits={
                 0: (0, 118, 1.0, 0.60),
-                2: (12, 110, 1.0, 0.45),
+                2: (13, 112, 1.0, 0.45),
                 3: (0, 104, 1.0, 0.45),
-                5: (1, 114, 1.0, 1.15),  # F2 slide
-                7: (3, 108, 1.0, 0.50),
-                10: (0, 116, 1.0, 0.60),
-                11: (7, 112, 1.0, 0.50),
-                14: (10, 114, 1.0, 0.65),
+                5: (6, 116, 1.0, 1.15),
+                7: (7, 110, 1.0, 0.50),
+                10: (1, 116, 1.0, 0.60),
+                11: (0, 110, 1.0, 0.50),
+                14: (6, 114, 1.0, 0.65),
                 16: (0, 118, 1.0, 0.60),
                 18: (12, 110, 1.0, 0.45),
-                21: (13, 112, 1.0, 0.50),
+                21: (18, 114, 1.0, 0.50),
                 22: (12, 108, 1.0, 0.50),
-                24: (8, 114, 1.0, 1.15),
-                26: (7, 114, 1.0, 0.60),
-                29: (3, 110, 1.0, 0.55),
-                30: (1, 114, 1.0, 0.75),
+                24: (6, 116, 1.0, 1.15),
+                26: (1, 114, 1.0, 0.60),
+                29: (-1, 112, 1.0, 0.55),
+                30: (6, 116, 1.0, 0.75),
             },
             channel=channel,
         )
 
     if key == "07_rupture":
-        # E Minor / Phrygian (134 BPM): heavy industrial Death Grips / Autechre low-end stomp.
+        # Bb Locrian (134 BPM — tritone jump from E): brutal Death Grips chromatic stomp.
         return _synth_from_map(
             32,
-            root=40,  # E2
+            root=34,  # Bb1
             scale=SCALE_LOCRIAN,
             hits={
-                0: (-12, 120, 1.0, 0.85),  # E1 massive
-                2: (0, 108, 1.0, 0.55),
-                6: (-11, 116, 1.0, 1.15),  # F1 -> E1
-                10: (-12, 118, 1.0, 0.75),
-                12: (-6, 114, 1.0, 0.70),  # Bb1 tritone tension
-                14: (-9, 112, 1.0, 0.75),  # G1
-                16: (-12, 120, 1.0, 0.85),
-                18: (0, 110, 1.0, 0.55),
-                20: (1, 114, 1.0, 1.15),  # F2
-                24: (-12, 118, 1.0, 0.75),
-                26: (-2, 114, 1.0, 0.65),  # D2
-                29: (-11, 118, 1.0, 0.85),  # F1 heavy resolve
+                0: (0, 120, 1.0, 0.85),
+                2: (1, 114, 1.0, 0.55),
+                6: (6, 118, 1.0, 1.15),
+                10: (0, 118, 1.0, 0.75),
+                12: (6, 116, 1.0, 0.70),
+                14: (1, 116, 1.0, 0.80),
+                16: (0, 120, 1.0, 0.85),
+                18: (12, 112, 1.0, 0.55),
+                20: (13, 116, 1.0, 1.15),
+                24: (6, 118, 1.0, 0.75),
+                26: (7, 114, 1.0, 0.65),
+                29: (1, 118, 1.0, 0.85),
             },
             channel=channel,
         )
 
     if key == "08_dissolve":
-        # 08_dissolve: C Minor (130 BPM) — deep cinematic closing bassline returning home to C.
+        # C Tritone Cell (130 BPM): haunting closing track suspended on C2, F#2, and B1.
         return _synth_from_map(
             32,
             root=36,  # C2
-            scale=SCALE_MINOR,
+            scale=SCALE_TRITONE_CELL,
             hits={
-                0: (0, 114, 1.0, 1.35),
-                6: (7, 108, 1.0, 0.85),
-                10: (3, 112, 1.0, 1.15),
-                14: (10, 108, 1.0, 0.85),
-                16: (0, 114, 1.0, 1.35),
-                22: (8, 110, 1.0, 0.90),
-                26: (7, 112, 1.0, 1.15),
-                30: (3, 108, 1.0, 0.90),
+                0: (0, 114, 1.0, 1.50),
+                6: (6, 112, 1.0, 1.15),
+                10: (1, 110, 1.0, 1.15),
+                14: (0, 110, 1.0, 0.90),
+                16: (0, 114, 1.0, 1.50),
+                22: (11, 110, 1.0, 1.15),
+                26: (6, 114, 1.0, 1.25),
+                30: (-1, 110, 1.0, 1.00),
             },
             channel=channel,
         )
 
     if key == "09_morphology":
-        # F Minor (131 BPM): deep sci-fi electro arpeggiated bass.
+        # F# Locrian (131 BPM — tritone from C): cold sci-fi bass with #4/b2 highlights.
         return _synth_from_map(
             32,
-            root=41,  # F2
-            scale=SCALE_MINOR,
+            root=42,  # F#2
+            scale=SCALE_LOCRIAN,
             hits={
-                0: (0, 114, 1.0, 0.70),
-                2: (7, 104, 1.0, 0.55),
-                3: (0, 102, 1.0, 0.50),
-                6: (3, 110, 1.0, 0.70),
-                10: (10, 112, 1.0, 1.15),
-                12: (7, 106, 1.0, 0.65),
-                16: (0, 114, 1.0, 0.70),
-                18: (12, 108, 1.0, 0.50),
-                22: (8, 112, 1.0, 0.75),
-                26: (7, 110, 1.0, 0.70),
-                30: (3, 108, 1.0, 0.80),
+                0: (0, 114, 1.0, 0.75),
+                2: (6, 108, 1.0, 0.55),
+                3: (0, 104, 1.0, 0.50),
+                6: (1, 112, 1.0, 1.15),
+                10: (6, 114, 1.0, 0.75),
+                12: (5, 108, 1.0, 0.65),
+                16: (0, 114, 1.0, 0.75),
+                18: (13, 110, 1.0, 0.55),
+                22: (6, 114, 1.0, 0.75),
+                26: (1, 112, 1.0, 1.15),
+                30: (-1, 110, 1.0, 0.80),
             },
             channel=channel,
         )
 
     if key == "10_autechre":
-        # G Locrian (128 BPM): 16-step dark bass anchor under polymetric drums.
+        # G Octatonic (128 BPM — +1 semitone): 16-step cold angular bass under polymetry.
         return _synth_from_map(
             16,
             root=43,  # G2
-            scale=SCALE_LOCRIAN,
+            scale=SCALE_OCTATONIC,
             hits={
                 0: (0, 116, 1.0, 0.80),
-                3: (1, 108, 1.0, 1.15),
-                6: (6, 112, 1.0, 0.70),
-                10: (3, 110, 1.0, 0.70),
-                12: (-12, 116, 1.0, 0.80),
-                14: (8, 108, 1.0, 0.65),
+                3: (1, 110, 1.0, 1.15),
+                6: (6, 114, 1.0, 0.75),
+                10: (7, 110, 1.0, 0.70),
+                12: (-6, 116, 1.0, 0.80),
+                14: (1, 110, 1.0, 0.70),
             },
             channel=channel,
         )
 
     if key == "11_idioteque":
-        # Eb Minor (136 BPM): hypnotic 4-chord-root bass pulse (Radiohead Idioteque).
+        # C# Tritone Cell (136 BPM — tritone from G): hypnotic 4-point dissonant ostinato.
         return _synth_from_map(
             32,
-            root=39,  # Eb2
-            scale=SCALE_MINOR,
+            root=37,  # C#2
+            scale=SCALE_TRITONE_CELL,
             hits={
-                0: (0, 114, 1.0, 0.85),
-                4: (0, 104, 1.0, 0.75),
-                8: (7, 112, 1.0, 0.85),
-                12: (5, 108, 1.0, 0.75),
-                16: (3, 114, 1.0, 0.85),
-                20: (3, 104, 1.0, 0.75),
-                24: (10, 112, 1.0, 0.85),
-                28: (7, 110, 1.0, 0.85),
+                0: (0, 114, 1.0, 0.90),
+                4: (1, 110, 1.0, 0.80),
+                8: (6, 114, 1.0, 0.90),
+                12: (7, 110, 1.0, 0.80),
+                16: (0, 114, 1.0, 0.90),
+                20: (6, 112, 1.0, 0.85),
+                24: (11, 114, 1.0, 0.90),
+                28: (1, 112, 1.0, 0.90),
             },
             channel=channel,
         )
 
-    # 12_bogner: A Dorian (124 BPM, 18 steps) — analog-lab minimal bass motif.
+    # 12_bogner: D Hungarian (124 BPM, 18 steps — +1 semitone): lab tritone/semitone motif.
     return _synth_from_map(
         18,
-        root=45,  # A2
-        scale=SCALE_DORIAN,
+        root=38,  # D2
+        scale=SCALE_HUNGARIAN,
         hits={
-            0: (0, 112, 1.0, 0.65),
-            3: (7, 104, 1.0, 0.60),
-            6: (-12, 116, 1.0, 0.85),
-            9: (2, 106, 1.0, 0.65),
-            12: (9, 108, 1.0, 0.70),
-            15: (3, 104, 1.0, 0.65),
+            0: (0, 112, 1.0, 0.75),
+            3: (6, 108, 1.0, 0.65),
+            6: (7, 114, 1.0, 0.85),
+            9: (1, 108, 1.0, 0.70),
+            12: (11, 110, 1.0, 0.75),
+            15: (6, 108, 1.0, 0.70),
         },
         channel=channel,
     )
@@ -676,7 +683,7 @@ def _poly_from_map(
     scale: tuple[int, ...],
     chords: dict[int, tuple[tuple[int, ...], int, float]],
     *,
-    channel: int = 1,
+    channel: int = 2,
     resync_bars: int | None = None,
 ) -> SynthTrack:
     """Build a 2-4 voice paraphonic SynthTrack (Poly D) from `{idx: (offsets, vel, gate)}`."""
@@ -695,192 +702,192 @@ def _poly_from_map(
     )
 
 
-def build_poly_for_archetype(name: str, *, channel: int = 1) -> SynthTrack:
-    """Create mid/high-register paraphonic chord stabs & pads for the Behringer Poly D."""
+def build_poly_for_archetype(name: str, *, channel: int = 2) -> SynthTrack:
+    """Create dissonant, intervallic paraphonic voicings (minor 2nds & tritones) for Poly D."""
     key = name.lower()
 
     if key == "01_boot":
-        # C Phrygian (root C4=60): spacious cold pads & Cm/Db stabs above the MS-5 bass.
+        # Opening atmospheric bed (C4=60): long 7.5-step dissonant pads built for `PAD` section.
         return _poly_from_map(
             32,
             root=60,
-            scale=SCALE_PHRYGIAN,
+            scale=SCALE_TRITONE_CELL,
             chords={
-                0: ((0, 3, 7), 92, 3.5),  # Cm pad
-                14: ((1, 5, 8), 88, 1.5),  # Db major dark lift
-                16: ((0, 3, 10), 92, 3.5),  # Cm7
-                26: ((0, 1, 7), 90, 2.0),  # Phrygian tension cluster
+                0: ((0, 6, 13), 94, 7.5),
+                8: ((0, 1, 7), 92, 7.5),
+                16: ((0, 6, 11), 94, 7.5),
+                24: ((1, 6, 12), 92, 7.5),
             },
             channel=channel,
         )
 
     if key == "02_drexciya":
-        # C Phrygian: crisp electro chord stabs on syncopated offbeats.
+        # C# Octatonic (C#4=61): sharp electro stabs leaning on b2 and tritone rubs.
         return _poly_from_map(
             32,
-            root=60,
-            scale=SCALE_PHRYGIAN,
+            root=61,
+            scale=SCALE_OCTATONIC,
             chords={
-                0: ((0, 3, 7), 96, 1.2),
-                6: ((0, 3, 10), 90, 0.75),
-                11: ((1, 5, 8), 94, 1.5),
-                16: ((0, 3, 7), 96, 1.2),
-                22: ((3, 7, 10), 92, 0.75),
-                28: ((1, 5, 10), 94, 1.8),
+                0: ((0, 6, 7), 96, 1.5),
+                6: ((0, 1, 6), 94, 1.0),
+                11: ((1, 6, 12), 94, 1.8),
+                16: ((0, 6, 13), 96, 1.5),
+                22: ((0, 5, 6), 94, 1.0),
+                28: ((0, 6, 11), 96, 2.0),
             },
             channel=channel,
         )
 
     if key == "03_broken":
-        # G Minor (root G3=55): syncopated Gm9 / F / Eb stabs locking with broken snare.
+        # G Locrian (G3=55): syncopated dark clusters locking with broken snare.
         return _poly_from_map(
             32,
             root=55,
-            scale=SCALE_MINOR,
+            scale=SCALE_LOCRIAN,
             chords={
-                0: ((0, 3, 10, 14), 94, 2.0),  # Gm9
-                10: ((3, 7, 10), 88, 0.8),
-                14: ((-2, 2, 5), 92, 1.5),  # F major
-                16: ((0, 3, 7), 94, 2.0),
-                24: ((5, 8, 12), 90, 1.2),  # Cm
-                29: ((3, 7, 10), 92, 1.5),
+                0: ((0, 6, 13), 94, 2.5),
+                10: ((0, 1, 6), 92, 1.0),
+                14: ((0, 6, 7), 94, 1.8),
+                16: ((0, 1, 7), 94, 2.5),
+                24: ((5, 6, 12), 92, 1.5),
+                29: ((1, 6, 11), 94, 1.8),
             },
             channel=channel,
         )
 
     if key == "04_fifteen":
-        # D Minor (root D4=62, 20 steps = 5/4): hypnotic Radiohead 5/4 chord stabs.
+        # F# Hungarian (F#4=66, 20 steps = 5/4): tense aug-4th + maj7 Radiohead voicings.
         return _poly_from_map(
             20,
-            root=62,
-            scale=SCALE_MINOR,
+            root=66,
+            scale=SCALE_HUNGARIAN,
             chords={
-                0: ((0, 3, 7), 94, 2.5),  # Dm
-                6: ((3, 7, 10), 88, 1.5),  # F
-                10: ((5, 9, 12), 92, 2.5),  # G/Am color
-                15: ((0, 5, 10), 90, 2.0),  # Dm7sus4
+                0: ((0, 6, 7), 94, 3.0),
+                6: ((0, 6, 11), 92, 2.0),
+                10: ((0, 1, 6), 94, 3.0),
+                15: ((0, 7, 13), 92, 2.5),
             },
             channel=channel,
         )
 
     if key == "05_testbed":
-        # A Phrygian (root A3=57): cold Client_03 metallic 3-note stabs.
+        # F Tritone Cell (F3=53): cold metallic Client_03 tritone/semitone stabs.
         return _poly_from_map(
             32,
-            root=57,
-            scale=SCALE_PHRYGIAN,
+            root=53,
+            scale=SCALE_TRITONE_CELL,
             chords={
-                0: ((0, 7, 12), 96, 1.0),
-                6: ((1, 7, 13), 92, 0.75),  # Bb/A tension
-                12: ((3, 7, 10), 94, 1.2),
-                16: ((0, 3, 7), 96, 1.0),
-                22: ((1, 5, 8), 94, 1.2),
-                28: ((0, 1, 7), 96, 1.5),
+                0: ((0, 6, 12), 98, 1.2),
+                6: ((0, 1, 6), 96, 0.9),
+                12: ((0, 6, 7), 96, 1.5),
+                16: ((0, 6, 13), 98, 1.2),
+                22: ((1, 6, 11), 96, 1.2),
+                28: ((0, 5, 6), 98, 1.8),
             },
             channel=channel,
         )
 
     if key == "06_drukqs":
-        # E Phrygian (root E4=64): sharp Aphex/braindance stabs with open 4ths/5ths.
+        # E Octatonic (E4=64): piercing Aphex/Bogdan semitone & tritone stabs.
         return _poly_from_map(
             32,
             root=64,
-            scale=SCALE_PHRYGIAN,
+            scale=SCALE_OCTATONIC,
             chords={
-                0: ((0, 3, 7), 96, 0.9),
-                5: ((1, 5, 8), 92, 0.7),
-                10: ((0, 7, 10), 94, 1.2),
-                16: ((0, 3, 7), 96, 0.9),
-                21: ((3, 7, 12), 92, 0.7),
-                26: ((1, 7, 10), 94, 1.4),
+                0: ((0, 1, 7), 96, 1.0),
+                5: ((0, 6, 7), 94, 0.8),
+                10: ((0, 6, 13), 96, 1.4),
+                16: ((0, 5, 6), 96, 1.0),
+                21: ((1, 6, 12), 94, 0.8),
+                26: ((0, 6, 11), 96, 1.5),
             },
             channel=channel,
         )
 
     if key == "07_rupture":
-        # E Locrian (root E3=52): heavy industrial dissonant tritone/b2 stabs.
+        # Bb Locrian (Bb3=58): brutal industrial tritone/b2 slabs.
         return _poly_from_map(
             32,
-            root=52,
+            root=58,
             scale=SCALE_LOCRIAN,
             chords={
-                0: ((0, 6, 12), 100, 2.0),  # tritone power
-                10: ((0, 1, 6), 96, 1.5),
-                16: ((0, 6, 12), 100, 2.0),
-                24: ((1, 6, 10), 98, 2.5),
+                0: ((0, 6, 12), 100, 2.5),
+                10: ((0, 1, 6), 98, 1.8),
+                16: ((0, 6, 7), 100, 2.5),
+                24: ((1, 6, 13), 98, 3.0),
             },
             channel=channel,
         )
 
     if key == "08_dissolve":
-        # C Minor (root C4=60): wide cinematic closing pads (Cm9 -> Abmaj7 -> Fm9 -> Gm7).
+        # C Tritone Cell (C4=60): wide haunting closing pads on tritones & minor 9ths.
         return _poly_from_map(
             32,
             root=60,
-            scale=SCALE_MINOR,
+            scale=SCALE_TRITONE_CELL,
             chords={
-                0: ((0, 3, 10, 14), 90, 6.0),  # Cm9
-                8: ((-4, 0, 3, 7), 88, 6.0),  # Abmaj7
-                16: ((0, 5, 8, 12), 90, 6.0),  # Fm
-                24: ((-5, 2, 5, 10), 88, 6.0),  # Gm7
+                0: ((0, 6, 13), 92, 7.0),
+                8: ((0, 6, 11), 90, 7.0),
+                16: ((0, 1, 7), 92, 7.0),
+                24: ((1, 6, 12), 90, 7.0),
             },
             channel=channel,
         )
 
     if key == "09_morphology":
-        # F Minor (root F3=53): floating sci-fi electro chords.
+        # F# Locrian (F#3=54): cold sci-fi suspended tritone pads.
         return _poly_from_map(
             32,
-            root=53,
-            scale=SCALE_MINOR,
+            root=54,
+            scale=SCALE_LOCRIAN,
             chords={
-                0: ((0, 3, 7, 10), 92, 3.0),
-                10: ((3, 7, 12), 88, 1.5),
-                16: ((0, 5, 10), 92, 3.0),
-                24: ((8, 12, 15), 90, 2.5),
+                0: ((0, 6, 13), 94, 3.5),
+                10: ((0, 1, 6), 90, 1.8),
+                16: ((0, 6, 7), 94, 3.5),
+                24: ((0, 6, 11), 92, 3.0),
             },
             channel=channel,
         )
 
     if key == "10_autechre":
-        # G Locrian (root G3=55, 12-step polymetric chords).
+        # G Octatonic (G3=55, 12-step polymetric dissonant clusters).
         return _poly_from_map(
             12,
             root=55,
-            scale=SCALE_LOCRIAN,
+            scale=SCALE_OCTATONIC,
             chords={
-                0: ((0, 3, 6), 92, 2.0),
-                5: ((1, 6, 10), 88, 1.5),
-                9: ((0, 5, 8), 90, 1.5),
+                0: ((0, 1, 6), 94, 2.2),
+                5: ((0, 6, 7), 90, 1.5),
+                9: ((0, 5, 6), 92, 1.8),
             },
             channel=channel,
             resync_bars=8,
         )
 
     if key == "11_idioteque":
-        # Eb Minor (root Eb4=63): the iconic 4-chord cold modular progression.
+        # C# Tritone Cell (C#4=61): stark 4-slab dissonant progression.
         return _poly_from_map(
             32,
-            root=63,
-            scale=SCALE_MINOR,
+            root=61,
+            scale=SCALE_TRITONE_CELL,
             chords={
-                0: ((0, 3, 7), 94, 5.5),
-                8: ((0, 5, 7), 92, 5.5),
-                16: ((3, 7, 10), 94, 5.5),
-                24: ((-2, 3, 7), 92, 5.5),
+                0: ((0, 6, 7), 94, 6.0),
+                8: ((0, 1, 7), 92, 6.0),
+                16: ((0, 6, 13), 94, 6.0),
+                24: ((0, 6, 11), 92, 6.0),
             },
             channel=channel,
         )
 
-    # 12_bogner: A Dorian (root A3=57, 18 steps) — minimal laboratory dyads/triads.
+    # 12_bogner: D Hungarian (D4=62, 18 steps) — laboratory aug-4th / semitone clusters.
     return _poly_from_map(
         18,
-        root=57,
-        scale=SCALE_DORIAN,
+        root=62,
+        scale=SCALE_HUNGARIAN,
         chords={
-            0: ((0, 7, 14), 88, 2.5),
-            6: ((2, 9, 12), 86, 2.0),
-            12: ((3, 7, 10), 88, 2.5),
+            0: ((0, 6, 13), 90, 3.0),
+            6: ((0, 5, 6), 88, 2.5),
+            12: ((0, 6, 11), 90, 3.0),
         },
         channel=channel,
     )
@@ -893,33 +900,35 @@ def mutate_synth_track(
     regenerate: bool = False,
     seed: int = 1312,
 ) -> SynthTrack:
-    """Mutate or regenerate ONLY the external mono synth track with club-ready motifs."""
+    """Mutate or regenerate ONLY the mono MS-5 track leaning on b2 (1) and tritone (6)."""
     rng = random.Random(seed)
     out = synth.clone()
     length = len(out.steps)
     if length == 0:
         return out
 
+    dissonant_pool = tuple(sorted(set(out.scale) | {0, 1, 6, -1}))
+
     if regenerate:
         out.steps = [SynthStep() for _ in range(length)]
-        out.steps[0] = SynthStep(notes=(out.root,), velocity=116, probability=1.0, gate_steps=0.70)
+        out.steps[0] = SynthStep(notes=(out.root,), velocity=116, probability=1.0, gate_steps=0.75)
         if length >= 24:
             out.steps[16] = SynthStep(
-                notes=(out.root,), velocity=116, probability=1.0, gate_steps=0.70
+                notes=(out.root,), velocity=116, probability=1.0, gate_steps=0.75
             )
-        motif = [0, rng.choice(out.scale[1:4]), rng.choice(out.scale[3:])]
+        motif = [0, 1, 6, rng.choice(dissonant_pool)]
         riff_slots = [i for i in range(1, length) if (i % 16) in (2, 3, 6, 8, 10, 11, 14)]
         target_hits = max(6, min(len(riff_slots), round(length * rng.uniform(0.32, 0.44))))
         chosen = sorted(rng.sample(riff_slots, k=target_hits))
         for k, pos in enumerate(chosen):
-            if pos % 16 == 3 and rng.random() < 0.6:
-                interval = 12
+            if pos % 16 == 3 and rng.random() < 0.5:
+                interval = 13
             else:
                 interval = motif[k % len(motif)]
                 if pos >= 24 and rng.random() < 0.5:
-                    interval = rng.choice(out.scale)
+                    interval = rng.choice((-1, 1, 6, 7))
             note = max(28, min(72, out.root + interval))
-            gate = 1.15 if (pos % 16 in (6, 8, 11, 24) and rng.random() < 0.45) else 0.65
+            gate = 1.15 if (pos % 16 in (6, 8, 11, 24) and rng.random() < 0.45) else 0.70
             out.steps[pos] = SynthStep(
                 notes=(note,),
                 velocity=rng.randint(104, 116),
@@ -936,23 +945,21 @@ def mutate_synth_track(
             continue
         s_step = out.steps[idx]
         if s_step.active:
-            action = rng.choice(("pitch", "pitch", "slide", "octave"))
+            action = rng.choice(("pitch", "pitch", "slide", "tritone"))
             if action == "slide":
-                s_step.gate_steps = 1.15 if s_step.gate_steps < 1.0 else 0.65
-            elif action == "octave":
-                cur_note = s_step.notes[0]
-                shifted = cur_note + 12 if cur_note < out.root + 10 else cur_note - 12
-                s_step.notes = (max(28, min(72, shifted)),)
+                s_step.gate_steps = 1.15 if s_step.gate_steps < 1.0 else 0.70
+            elif action == "tritone":
+                s_step.notes = (max(28, min(72, out.root + rng.choice((1, 6, 13, -1)))),)
             else:
-                interval = rng.choice(out.scale)
+                interval = rng.choice(dissonant_pool)
                 s_step.notes = (max(28, min(72, out.root + interval)),)
             s_step.probability = 1.0
         elif rng.random() < 0.55:
-            interval = rng.choice(out.scale)
+            interval = rng.choice(dissonant_pool)
             s_step.notes = (max(28, min(72, out.root + interval)),)
             s_step.velocity = rng.randint(104, 114)
             s_step.probability = 1.0
-            s_step.gate_steps = rng.choice((0.55, 0.65, 0.75, 1.15))
+            s_step.gate_steps = rng.choice((0.60, 0.75, 1.15))
 
     return out
 
@@ -964,43 +971,39 @@ def mutate_poly_track(
     regenerate: bool = False,
     seed: int = 1312,
 ) -> SynthTrack:
-    """Mutate or regenerate ONLY the paraphonic Poly D track within its scale."""
+    """Mutate or regenerate ONLY the Poly D track using minor-2nd & tritone voicings."""
     rng = random.Random(seed)
     out = poly.clone()
     length = len(out.steps)
     if length == 0:
         return out
 
-    def _make_voicing() -> tuple[int, ...]:
-        deg = rng.choice(out.scale[:5])
-        third = out.scale[(out.scale.index(deg) + 2) % len(out.scale)]
-        fifth = out.scale[(out.scale.index(deg) + 4) % len(out.scale)]
-        n1 = max(44, min(74, out.root + deg))
-        n2 = max(44, min(78, out.root + third + (12 if third < deg else 0)))
-        n3 = max(48, min(82, out.root + fifth + (12 if fifth < third else 0)))
-        return (n1, n2, n3)
+    def _make_dissonant_voicing() -> tuple[int, ...]:
+        shape = rng.choice(_DISSONANT_VOICINGS)
+        shift = rng.choice((0, 0, 1, 6, -1))
+        return tuple(max(44, min(82, out.root + shift + off)) for off in shape)
 
     if regenerate:
         out.steps = [SynthStep() for _ in range(length)]
         out.steps[0] = SynthStep(
-            notes=_make_voicing(), velocity=94, probability=1.0, gate_steps=2.5
+            notes=_make_dissonant_voicing(), velocity=94, probability=1.0, gate_steps=3.5
         )
         slots = [i for i in range(4, length) if (i % 16) in (6, 8, 10, 12, 14, 0)]
         count = max(2, min(len(slots), round(length / 7)))
         for pos in sorted(rng.sample(slots, k=count)):
             out.steps[pos] = SynthStep(
-                notes=_make_voicing(),
-                velocity=rng.randint(86, 98),
+                notes=_make_dissonant_voicing(),
+                velocity=rng.randint(88, 98),
                 probability=1.0,
-                gate_steps=rng.choice((0.9, 1.5, 2.5, 3.5)),
+                gate_steps=rng.choice((1.2, 2.0, 3.5, 6.0)),
             )
         return out
 
     active_indices = [i for i, s in enumerate(out.steps) if s.active]
     if active_indices:
         idx = rng.choice(active_indices)
-        out.steps[idx].notes = _make_voicing()
-        out.steps[idx].gate_steps = rng.choice((0.8, 1.4, 2.2, 3.0))
+        out.steps[idx].notes = _make_dissonant_voicing()
+        out.steps[idx].gate_steps = rng.choice((1.0, 1.8, 3.0, 5.5))
     return out
 
 
@@ -1009,7 +1012,7 @@ def build_archetype(
     seed: int = 1312,
     *,
     synth_channel: int | None = 0,
-    poly_channel: int | None = 1,
+    poly_channel: int | None = 2,
 ) -> Pattern:
     """Create one of the 12 live-set club tracks with MS-5 (mono) and Poly D (paraphonic)."""
     pat = _build_drum_archetype(name, seed=seed)

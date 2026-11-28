@@ -192,9 +192,14 @@ class SetSynthScale:
 
 @dataclass(frozen=True, slots=True)
 class SetSection:
-    """Queue a live arrangement section change (intro, groove, peak, break)."""
+    """Queue a live arrangement section change (pad, bass, pulse, groove, peak, break)."""
 
     section: str
+
+
+@dataclass(frozen=True, slots=True)
+class ToggleBpmLock:
+    """Lock or unlock master BPM so track switches keep the current club tempo."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -265,6 +270,7 @@ type Command = (
     | MutateSynth
     | SetSynthScale
     | SetSection
+    | ToggleBpmLock
     | SetAutoFill
     | TogglePolyMute
     | TogglePolyLock

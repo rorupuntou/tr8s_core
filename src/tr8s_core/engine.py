@@ -34,6 +34,7 @@ from tr8s_core.commands import (
     SetSynthTranspose,
     SetTrackLength,
     SetVelocityScale,
+    ToggleBpmLock,
     ToggleCCAutomation,
     ToggleLock,
     ToggleMute,
@@ -108,6 +109,7 @@ class EngineSnapshot:
     step_in_bar: int
     section: SectionName
     pending_section: SectionName | None
+    bpm_locked: bool
     auto_fill_bars: int
     undo_depth: int
     max_jitter_ms: float
@@ -129,6 +131,7 @@ class SequencerEngine:
         tr8s_map: TR8SMap,
         *,
         pattern: Pattern | None = None,
+        initial_section: SectionName = "groove",
         send_transport: bool = True,
         scenes_dir: Path = DEFAULT_SCENES_DIR,
         on_snapshot: SnapshotCallback | None = None,
@@ -145,8 +148,9 @@ class SequencerEngine:
         self._cmd_queue: queue.SimpleQueue[Command] = queue.SimpleQueue()
         self._undo_stack: list[Pattern] = []
         self._pending_scene: Pattern | None = None
-        self._section: SectionName = "groove"
+        self._section: SectionName = initial_section
         self._pending_section: SectionName | None = None
+        self._bpm_locked: bool = False
         self._auto_fill_bars: int = 4
         self._playing = True
         self._velocity_scale = 0.82
@@ -237,6 +241,7 @@ class SequencerEngine:
             step_in_bar=self._step_in_bar,
             section=self._section,
             pending_section=self._pending_section,
+            bpm_locked=self._bpm_locked,
             auto_fill_bars=self._auto_fill_bars,
             undo_depth=len(self._undo_stack),
             max_jitter_ms=self.clock.stats.max_jitter_ms,
@@ -518,6 +523,11 @@ class SequencerEngine:
             self._pending_section = sec
             self._status = f"Queued section -> {sec.upper()} (next bar)"
 
+        elif isinstance(cmd, ToggleBpmLock):
+            self._bpm_locked = not self._bpm_locked
+            state = f"LOCKED ({self.clock.bpm:.1f})" if self._bpm_locked else "UNLOCKED"
+            self._status = f"BPM Lock -> {state}"
+
         elif isinstance(cmd, SetAutoFill):
             bars = max(0, min(16, int(cmd.bars)))
             self._auto_fill_bars = bars
@@ -629,7 +639,10 @@ class SequencerEngine:
             self._base_archetype = self._pattern.name
             self._base_seed = self._pattern.seed
             self._pending_scene = None
-            self.clock.set_bpm(self._pattern.bpm)
+            if self._bpm_locked:
+                self._pattern.bpm = self.clock.bpm
+            else:
+                self.clock.set_bpm(self._pattern.bpm)
             self._midi_out.clear_cc_cache()
             self._status = f"Active track: {self._pattern.name}"
             scene_swapped = True
@@ -694,12 +707,15 @@ class SequencerEngine:
             if track.muted or not track.steps:
                 continue
 
-            # Arrangement section filtering.
-            if self._section == "intro" and inst in (
+            # Progressive 6-stage live arrangement filtering.
+            if self._section in ("pad", "bass"):
+                continue
+            if self._section == "pulse" and inst in (
                 Instrument.SD,
                 Instrument.HC,
                 Instrument.OH,
                 Instrument.RC,
+                Instrument.CC,
             ):
                 continue
             if self._section == "break" and inst == Instrument.BD:
@@ -755,13 +771,14 @@ class SequencerEngine:
         if in_auto_fill:
             self._dispatch_auto_fill(step_in_bar, hit_base_ns, step_duration_ns, vel_scale)
 
-        self._dispatch_synth_track(
-            self._pattern.synth,
-            step_index,
-            hit_base_ns,
-            step_duration_ns,
-            vel_scale,
-        )
+        if self._section != "pad":
+            self._dispatch_synth_track(
+                self._pattern.synth,
+                step_index,
+                hit_base_ns,
+                step_duration_ns,
+                vel_scale,
+            )
         # Poly D runs at full MIDI velocity headroom (paraphonic voices divide oscillator gain).
         self._dispatch_synth_track(
             self._pattern.poly,

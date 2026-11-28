@@ -41,6 +41,7 @@ from tr8s_core.commands import (
     SetSynthTranspose,
     SetTrackLength,
     SetVelocityScale,
+    ToggleBpmLock,
     ToggleCCAutomation,
     ToggleLock,
     ToggleMute,
@@ -54,7 +55,7 @@ from tr8s_core.commands import (
 )
 from tr8s_core.engine import EngineSnapshot, SequencerEngine
 from tr8s_core.midi_out import MidiOut, list_output_ports
-from tr8s_core.patterns import ARCHETYPE_NAMES, INSTRUMENT_ORDER, build_archetype
+from tr8s_core.patterns import ARCHETYPE_NAMES, INSTRUMENT_ORDER, SECTION_NAMES, build_archetype
 from tr8s_core.recorder import DEFAULT_RECORDINGS_DIR, AudioRecorder
 from tr8s_core.scenes import DEFAULT_SCENES_DIR, list_scenes
 from tr8s_core.tr8s_map import DEFAULT_PORT_HINT, Instrument, load_tr8s_map
@@ -164,6 +165,13 @@ def parse_colon_command(
         if verb == "arch" and len(args) >= 1:
             seed = int(args[1]) if len(args) >= 2 else None
             return LoadArchetype(args[0].lower(), seed=seed), None, False
+        if verb == "go" and len(args) == 1:
+            idx = int(args[0]) - 1
+            if not (0 <= idx < len(ARCHETYPE_NAMES)):
+                raise ValueError(f"Track number must be 1..{len(ARCHETYPE_NAMES)}")
+            return LoadArchetype(ARCHETYPE_NAMES[idx]), None, False
+        if verb == "bpmlock":
+            return ToggleBpmLock(), None, False
         if verb == "cc" and len(args) == 3:
             return (
                 SetInstrumentCC(Instrument(args[0].upper()), args[1].lower(), int(args[2])),
@@ -197,6 +205,7 @@ def render_dashboard(
     command_buf: str,
     local_notice: str | None,
     is_recording: bool = False,
+    elapsed_s: float = 0.0,
 ) -> str:
     """Render the event-driven ANSI terminal dashboard."""
     state_tag = (
@@ -210,16 +219,24 @@ def render_dashboard(
     rec_tag = f" | {_ANSI_BOLD}{_ANSI_RED}● REC{_ANSI_RESET}" if is_recording else ""
     sec_pending = f"->{snap.pending_section.upper()}" if snap.pending_section else ""
     sec_tag = f"{_ANSI_BOLD}{_ANSI_YELLOW}SEC:{snap.section.upper()}{sec_pending}{_ANSI_RESET}"
+    bpm_lock_tag = f"{_ANSI_YELLOW}[L]{_ANSI_RESET}" if snap.bpm_locked else ""
     fill_tag = f"FILL:{snap.auto_fill_bars}B" if snap.auto_fill_bars > 0 else "FILL:OFF"
     pending_str = f" -> {snap.pending_scene} (next bar)" if snap.pending_scene else ""
 
+    mins, secs = divmod(int(max(0.0, elapsed_s)), 60)
+    next_track = ""
+    if snap.pattern_name in ARCHETYPE_NAMES:
+        cur_idx = ARCHETYPE_NAMES.index(snap.pattern_name)
+        nxt = ARCHETYPE_NAMES[(cur_idx + 1) % len(ARCHETYPE_NAMES)]
+        next_track = f" | NEXT: {nxt}"
+
     lines: list[str] = [
         f"{_ANSI_BOLD}{_ANSI_CYAN}tr8s_core{_ANSI_RESET} | {state_tag}{rec_tag} | "
-        f"{sec_tag} | {cc_tag} | BPM {_ANSI_BOLD}{snap.bpm:5.1f}{_ANSI_RESET} | "
-        f"BAR {snap.bar:03d} | {fill_tag}",
-        f"{_ANSI_DIM}Track: {snap.pattern_name}{pending_str} | "
-        f"VEL {round(snap.velocity_scale * 100)}% | DEN {round(snap.density * 100)}% | "
-        f"Seed: {snap.seed} | JIT {snap.max_jitter_ms:.2f}ms{_ANSI_RESET}",
+        f"{sec_tag} | BPM {_ANSI_BOLD}{snap.bpm:5.1f}{_ANSI_RESET}{bpm_lock_tag} | "
+        f"SET {mins:02d}:{secs:02d} | BAR {snap.bar:03d} | {fill_tag}",
+        f"{_ANSI_DIM}Track: {snap.pattern_name}{pending_str}{next_track} | "
+        f"{cc_tag} | DEN {round(snap.density * 100)}% | "
+        f"JIT {snap.max_jitter_ms:.2f}ms{_ANSI_RESET}",
         "-" * 78,
         f"{'KEY':<3} {'TRK':<4} {'LEN':>3}  {'STATE':<10}  {'STEPS (1..16)':<18} {'HITS':>4}",
     ]
@@ -259,10 +276,10 @@ def render_dashboard(
             "-" * 78,
             f"{_ANSI_DIM}[1-9,0,'] TR  [b] MS-5  [v] Poly  [Space] Play  "
             f"[-/+] BPM  [,/.] Den  [c] CC{_ANSI_RESET}",
-            f"{_ANSI_DIM}[w] Intro  [e] Groove  [t] Peak  [y] Break  |  "
-            f"[a/A] Track (12)  [n/N] MS-5  [p/P] Poly{_ANSI_RESET}",
-            f"{_ANSI_DIM}[m/M] All  [o/O] Oct  [z] Undo  [x] Reset  "
-            f"[R] Rec  [g/h] Scatter  [k] Kick  [s] Save  [:] Cmd  [Ctrl+C] Quit{_ANSI_RESET}",
+            f"{_ANSI_DIM}[w] Pad  [e] Bass  [r] Pulse  [t] Groove  [y] Peak  [u] Break  "
+            f"[L] BPM Lock{_ANSI_RESET}",
+            f"{_ANSI_DIM}[a/A] Track (12)  [n/N] MS-5  [p/P] Poly  [m/M] All  [o/O] Oct  "
+            f"[z] Undo  [x] Reset  [R] Rec  [g/h] Scat  [:] Cmd{_ANSI_RESET}",
         ]
     )
 
@@ -615,12 +632,14 @@ def _cmd_run(args: argparse.Namespace) -> int:
         midi_out,
         tr8s_map,
         pattern=pattern,
+        initial_section=args.section,
         send_transport=not args.no_transport,
         scenes_dir=scenes_dir,
         on_snapshot=on_snapshot,
     )
 
     arch_idx = ARCHETYPE_NAMES.index(pattern.name) if pattern.name in ARCHETYPE_NAMES else 0
+    set_start_mono = time.monotonic()
     recorder = AudioRecorder(source_hint="TR-8S")
     recordings_dir = DEFAULT_RECORDINGS_DIR
     command_mode = False
@@ -662,6 +681,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
                             command_buf=command_buf,
                             local_notice=local_notice,
                             is_recording=recorder.is_recording,
+                            elapsed_s=time.monotonic() - set_start_mono,
                         )
                         sys.stdout.write(frame)
                         sys.stdout.flush()
@@ -760,14 +780,20 @@ def _cmd_run(args: argparse.Namespace) -> int:
                 elif ch == "O":
                     engine.submit(SetSynthTranspose(12))
                 elif ch == "w":
-                    engine.submit(SetSection("intro"))
+                    engine.submit(SetSection("pad"))
                 elif ch == "e":
-                    engine.submit(SetSection("groove"))
+                    engine.submit(SetSection("bass"))
+                elif ch == "r":
+                    engine.submit(SetSection("pulse"))
                 elif ch == "t":
-                    engine.submit(SetSection("peak"))
+                    engine.submit(SetSection("groove"))
                 elif ch == "y":
+                    engine.submit(SetSection("peak"))
+                elif ch == "u":
                     engine.submit(SetSection("break"))
-                elif ch in ("z", "u"):
+                elif ch == "L":
+                    engine.submit(ToggleBpmLock())
+                elif ch == "z":
                     engine.submit(Undo())
                 elif ch == "x":
                     engine.submit(ResetArchetype())
@@ -785,8 +811,6 @@ def _cmd_run(args: argparse.Namespace) -> int:
                     engine.submit(TriggerMacro("fm_zap"))
                 elif ch == "k":
                     engine.submit(TriggerMacro("drop_kick"))
-                elif ch == "r":
-                    engine.submit(TriggerMacro("reset_fx"))
                 elif ch == "R":
                     try:
                         local_notice = recorder.toggle(
@@ -949,6 +973,12 @@ def build_parser() -> argparse.ArgumentParser:
         choices=ARCHETYPE_NAMES,
         default="01_boot",
         help="Initial live-set track (default: 01_boot).",
+    )
+    run.add_argument(
+        "--section",
+        choices=SECTION_NAMES,
+        default="pad",
+        help="Initial arrangement section (default: pad — Poly D atmospheric opening).",
     )
     run.add_argument("--seed", type=int, default=1312, help="Initial RNG seed (default: 1312).")
     run.add_argument("--bpm", type=float, default=None, help="Override archetype initial BPM.")
