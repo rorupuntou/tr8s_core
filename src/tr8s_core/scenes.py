@@ -7,7 +7,17 @@ import re
 from pathlib import Path
 from typing import Any, cast
 
-from tr8s_core.patterns import INSTRUMENT_ORDER, LfoSpec, Pattern, Step, Track, Waveform
+from tr8s_core.patterns import (
+    INSTRUMENT_ORDER,
+    SCALE_PHRYGIAN,
+    LfoSpec,
+    Pattern,
+    Step,
+    SynthStep,
+    SynthTrack,
+    Track,
+    Waveform,
+)
 from tr8s_core.tr8s_map import Instrument
 
 DEFAULT_SCENES_DIR = Path("scenes")
@@ -65,6 +75,28 @@ def pattern_to_dict(pattern: Pattern) -> dict[str, Any]:
             }
             for lfo in pattern.lfos
         ],
+        "synth": (
+            {
+                "name": pattern.synth.name,
+                "channel": pattern.synth.channel,
+                "root": pattern.synth.root,
+                "scale": list(pattern.synth.scale),
+                "muted": pattern.synth.muted,
+                "locked": pattern.synth.locked,
+                "resync_bars": pattern.synth.resync_bars,
+                "steps": [
+                    {
+                        "notes": list(s.notes),
+                        "velocity": s.velocity,
+                        "probability": s.probability,
+                        "gate_steps": s.gate_steps,
+                    }
+                    for s in pattern.synth.steps
+                ],
+            }
+            if pattern.synth is not None
+            else None
+        ),
     }
 
 
@@ -120,6 +152,31 @@ def pattern_from_dict(data: dict[str, Any]) -> Pattern:
             )
         )
 
+    synth: SynthTrack | None = None
+    raw_synth = data.get("synth")
+    if isinstance(raw_synth, dict):
+        s_steps = [
+            SynthStep(
+                notes=tuple(max(0, min(127, int(n))) for n in s.get("notes", [])),
+                velocity=max(0, min(127, int(s.get("velocity", 100)))),
+                probability=max(0.0, min(1.0, float(s.get("probability", 1.0)))),
+                gate_steps=max(0.1, min(4.0, float(s.get("gate_steps", 0.45)))),
+            )
+            for s in raw_synth.get("steps", [])
+        ]
+        s_resync = raw_synth.get("resync_bars")
+        raw_scale = raw_synth.get("scale", list(SCALE_PHRYGIAN))
+        synth = SynthTrack(
+            name=str(raw_synth.get("name", "MS-5")),
+            channel=max(0, min(15, int(raw_synth.get("channel", 0)))),
+            steps=s_steps or [SynthStep() for _ in range(16)],
+            root=max(24, min(72, int(raw_synth.get("root", 36)))),
+            scale=tuple(int(i) for i in raw_scale) or SCALE_PHRYGIAN,
+            muted=bool(raw_synth.get("muted", False)),
+            locked=bool(raw_synth.get("locked", False)),
+            resync_bars=int(s_resync) if s_resync is not None else None,
+        )
+
     return Pattern(
         name=str(data.get("name", "scene")),
         seed=int(data.get("seed", 1312)),
@@ -128,6 +185,7 @@ def pattern_from_dict(data: dict[str, Any]) -> Pattern:
         density=max(0.0, min(1.0, float(data.get("density", 1.0)))),
         tracks=tracks,
         lfos=lfos,
+        synth=synth,
     )
 
 

@@ -150,6 +150,30 @@ class QueueScene:
     name: str
 
 
+@dataclass(frozen=True, slots=True)
+class ToggleSynthMute:
+    """Mute or unmute the external synth track (e.g., MS-5 / Poly D)."""
+
+
+@dataclass(frozen=True, slots=True)
+class ToggleSynthLock:
+    """Lock or unlock the external synth track against mutations."""
+
+
+@dataclass(frozen=True, slots=True)
+class SetSynthTranspose:
+    """Transpose the external synth track by a relative semitone offset."""
+
+    semitones: int
+
+
+@dataclass(frozen=True, slots=True)
+class SetSynthLength:
+    """Change the external synth track's polymetric length (1..64)."""
+
+    length: int
+
+
 type Command = (
     TogglePlay
     | ToggleCCAutomation
@@ -171,4 +195,8 @@ type Command = (
     | TriggerMacro
     | SaveScene
     | QueueScene
+    | ToggleSynthMute
+    | ToggleSynthLock
+    | SetSynthTranspose
+    | SetSynthLength
 )

@@ -23,12 +23,16 @@ from tr8s_core.commands import (
     SetGlobalCC,
     SetInstrumentCC,
     SetSwing,
+    SetSynthLength,
+    SetSynthTranspose,
     SetTrackLength,
     SetVelocityScale,
     ToggleCCAutomation,
     ToggleLock,
     ToggleMute,
     TogglePlay,
+    ToggleSynthLock,
+    ToggleSynthMute,
     TriggerMacro,
     Undo,
 )
@@ -59,6 +63,20 @@ class TrackSummary:
 
 
 @dataclass(frozen=True, slots=True)
+class SynthSummary:
+    """Immutable view of the external synth track for reactive UI rendering."""
+
+    name: str
+    channel_1based: int
+    length: int
+    active_steps: int
+    root: int
+    muted: bool
+    locked: bool
+    step_mask: str
+
+
+@dataclass(frozen=True, slots=True)
 class EngineSnapshot:
     """Immutable state snapshot emitted to the UI only on state or bar changes."""
 
@@ -77,6 +95,7 @@ class EngineSnapshot:
     max_jitter_ms: float
     status: str
     tracks: tuple[TrackSummary, ...]
+    synth: SynthSummary | None = None
 
 
 SnapshotCallback = Callable[[EngineSnapshot], None]
@@ -159,6 +178,23 @@ class SequencerEngine:
                     step_mask=mask,
                 )
             )
+        synth_summary: SynthSummary | None = None
+        if self._pattern.synth is not None:
+            s_tr = self._pattern.synth
+            s_mask = "".join(
+                "~" if (st.active and st.gate_steps > 1.0) else ("#" if st.active else ".")
+                for st in s_tr.steps[:16]
+            )
+            synth_summary = SynthSummary(
+                name=s_tr.name,
+                channel_1based=s_tr.channel + 1,
+                length=s_tr.length,
+                active_steps=sum(1 for st in s_tr.steps if st.active),
+                root=s_tr.root,
+                muted=s_tr.muted,
+                locked=s_tr.locked,
+                step_mask=s_mask,
+            )
         return EngineSnapshot(
             pattern_name=self._pattern.name,
             pending_scene=self._pending_scene.name if self._pending_scene is not None else None,
@@ -175,6 +211,7 @@ class SequencerEngine:
             max_jitter_ms=self.clock.stats.max_jitter_ms,
             status=self._status,
             tracks=tuple(summaries),
+            synth=synth_summary,
         )
 
     def _emit_snapshot(self) -> None:
@@ -272,8 +309,13 @@ class SequencerEngine:
             self._status = f"Undo -> {self._pattern.name} (seed={self._pattern.seed})"
 
         elif isinstance(cmd, ResetArchetype):
+            synth_ch = self._pattern.synth.channel if self._pattern.synth is not None else None
             try:
-                clean = build_archetype(self._base_archetype, seed=self._base_seed)
+                clean = build_archetype(
+                    self._base_archetype,
+                    seed=self._base_seed,
+                    synth_channel=synth_ch,
+                )
             except ValueError:
                 self._status = f"Cannot reset custom scene '{self._pattern.name}'"
                 return
@@ -284,19 +326,26 @@ class SequencerEngine:
                 prev = self._pattern.tracks[inst]
                 tr.muted = prev.muted
                 tr.locked = prev.locked
+            if clean.synth is not None and self._pattern.synth is not None:
+                clean.synth.muted = self._pattern.synth.muted
+                clean.synth.locked = self._pattern.synth.locked
             self._pattern = clean
             self._midi_out.clear_cc_cache()
             self._status = f"Reset -> {clean.name} (clean base)"
 
         elif isinstance(cmd, LoadArchetype):
+            synth_ch = self._pattern.synth.channel if self._pattern.synth is not None else None
             try:
                 next_pat = build_archetype(
                     cmd.name,
                     seed=cmd.seed if cmd.seed is not None else self._base_seed,
+                    synth_channel=synth_ch,
                 )
             except ValueError as exc:
                 self._status = f"Error: {exc}"
                 return
+            if next_pat.synth is not None and self._pattern.synth is not None:
+                next_pat.synth.muted = self._pattern.synth.muted
             self._pending_scene = next_pat
             self._status = f"Queued scene '{next_pat.name}' for next bar"
 
@@ -337,6 +386,43 @@ class SequencerEngine:
                 return
             self._pending_scene = loaded
             self._status = f"Queued scene '{loaded.name}' for next bar"
+
+        elif isinstance(cmd, ToggleSynthMute):
+            if self._pattern.synth is None:
+                self._status = "Synth track disabled"
+                return
+            self._pattern.synth.muted = not self._pattern.synth.muted
+            state = "MUTED" if self._pattern.synth.muted else "ON"
+            self._status = (
+                f"{self._pattern.synth.name} (CH {self._pattern.synth.channel + 1}) -> {state}"
+            )
+
+        elif isinstance(cmd, ToggleSynthLock):
+            if self._pattern.synth is None:
+                self._status = "Synth track disabled"
+                return
+            self._pattern.synth.locked = not self._pattern.synth.locked
+            state = "LOCKED" if self._pattern.synth.locked else "UNLOCKED"
+            self._status = f"{self._pattern.synth.name} -> {state}"
+
+        elif isinstance(cmd, SetSynthTranspose):
+            if self._pattern.synth is None:
+                self._status = "Synth track disabled"
+                return
+            self._push_undo()
+            self._pattern.synth.transpose(cmd.semitones)
+            self._status = (
+                f"{self._pattern.synth.name} transposed {cmd.semitones:+d} st "
+                f"(root={self._pattern.synth.root})"
+            )
+
+        elif isinstance(cmd, SetSynthLength):
+            if self._pattern.synth is None:
+                self._status = "Synth track disabled"
+                return
+            self._push_undo()
+            self._pattern.synth.resize(cmd.length)
+            self._status = f"{self._pattern.synth.name} length -> {self._pattern.synth.length}"
 
     def _run_macro(self, name: str) -> None:
         key = name.lower()
@@ -471,6 +557,30 @@ class SequencerEngine:
                 flam_off = flam_on + max(2_000_000, gate_ns // 2)
                 flam_vel = max(16, round(base_vel * 0.58))
                 self._schedule_note(ch, note, flam_vel, flam_on, flam_off)
+
+        self._dispatch_synth(step_index, hit_base_ns, step_duration_ns)
+
+    def _dispatch_synth(
+        self,
+        step_index: int,
+        hit_base_ns: int,
+        step_duration_ns: int,
+    ) -> None:
+        synth = self._pattern.synth
+        if synth is None or synth.muted or not synth.steps:
+            return
+        local_idx = synth.step_index_at(step_index)
+        s_step = synth.steps[local_idx]
+        if not s_step.active:
+            return
+        effective_prob = s_step.probability * self._pattern.density
+        if effective_prob < 1.0 and self._rng.random() > effective_prob:
+            return
+
+        gate_ns = max(12_000_000, round(s_step.gate_steps * step_duration_ns))
+        vel = max(16, min(127, round(s_step.velocity * self._velocity_scale)))
+        for note in s_step.notes:
+            self._schedule_note(synth.channel, note, vel, hit_base_ns, hit_base_ns + gate_ns)
 
     def _schedule_note(
         self,

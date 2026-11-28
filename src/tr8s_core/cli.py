@@ -30,12 +30,16 @@ from tr8s_core.commands import (
     SetGlobalCC,
     SetInstrumentCC,
     SetSwing,
+    SetSynthLength,
+    SetSynthTranspose,
     SetTrackLength,
     SetVelocityScale,
     ToggleCCAutomation,
     ToggleLock,
     ToggleMute,
     TogglePlay,
+    ToggleSynthLock,
+    ToggleSynthMute,
     TriggerMacro,
     Undo,
 )
@@ -111,11 +115,19 @@ def parse_colon_command(
         if verb == "ccauto":
             return ToggleCCAutomation(), None, False
         if verb == "mute" and len(args) == 1:
+            if args[0].lower() in ("synth", "ms5", "ms-5", "bass"):
+                return ToggleSynthMute(), None, False
             return ToggleMute(Instrument(args[0].upper())), None, False
         if verb == "lock" and len(args) == 1:
+            if args[0].lower() in ("synth", "ms5", "ms-5", "bass"):
+                return ToggleSynthLock(), None, False
             return ToggleLock(Instrument(args[0].upper())), None, False
         if verb == "len" and len(args) == 2:
+            if args[0].lower() in ("synth", "ms5", "ms-5", "bass"):
+                return SetSynthLength(int(args[1])), None, False
             return SetTrackLength(Instrument(args[0].upper()), int(args[1])), None, False
+        if verb in ("transpose", "tr") and len(args) == 1:
+            return SetSynthTranspose(int(args[0])), None, False
         if verb == "mutate":
             intensity = float(args[0]) if args else 0.25
             seed = int(args[1]) if len(args) >= 2 else None
@@ -202,11 +214,22 @@ def render_dashboard(
             f"{mask_fmt}   {tr.active_steps:>2}"
         )
 
+    if snap.synth is not None:
+        s = snap.synth
+        s_state = f"{_ANSI_RED}MUTE{_ANSI_RESET}" if s.muted else f"{_ANSI_CYAN}ON  {_ANSI_RESET}"
+        s_lock = f"{_ANSI_YELLOW}LOCK{_ANSI_RESET}" if s.locked else f"{_ANSI_DIM}    {_ANSI_RESET}"
+        s_mask = f"{_ANSI_DIM}{s.step_mask:<16}{_ANSI_RESET}" if s.muted else f"{s.step_mask:<16}"
+        lines.append(
+            f" b  {s.name:<4} {s.length:>3}  {s_state}{s_lock}    "
+            f"{s_mask}   {s.active_steps:>2}  "
+            f"{_ANSI_DIM}(CH {s.channel_1based}, root={s.root}){_ANSI_RESET}"
+        )
+
     lines.extend(
         [
             "-" * 78,
-            f"{_ANSI_DIM}[1-9,0,'] Mute  [Space] Play/Pause  "
-            f"[-/+] BPM ±1  [,/.] Density ±10%  [c] CC Auto{_ANSI_RESET}",
+            f"{_ANSI_DIM}[1-9,0,'] Mute TR  [b] Mute Synth  [Space] Play  "
+            f"[-/+] BPM ±1  [,/.] Den  [c] CC{_ANSI_RESET}",
             f"{_ANSI_DIM}[m/M] Mutate  [z] Undo  [x] Reset  [a/A] Scene  "
             f"[g/h] Scatter  [f] FM  [k] Kick  [s] Save  [:] Cmd  [q] Quit{_ANSI_RESET}",
         ]
@@ -313,6 +336,88 @@ def _cmd_ping(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_synth_ping(args: argparse.Namespace) -> int:
+    """Send a short mono electro bass test to an external synth (default CH 1 via Soft Thru)."""
+    if not (1 <= args.channel <= 16):
+        print(f"error: --channel must be in range 1..16, got {args.channel}", file=sys.stderr)
+        return 2
+    channel = args.channel - 1
+    port_hint = args.port if args.port is not None else DEFAULT_PORT_HINT
+    max_ticks = args.bars * 16 * TICKS_PER_STEP if args.bars is not None else None
+
+    # Simple 16-step C Phrygian bassline for hardware verification.
+    bass_notes: dict[int, tuple[int, float]] = {
+        0: (36, 0.45),
+        2: (36, 0.35),
+        3: (37, 1.10),
+        6: (39, 0.45),
+        8: (36, 0.45),
+        10: (43, 0.45),
+        12: (41, 0.45),
+        14: (46, 0.55),
+    }
+
+    try:
+        midi_out = MidiOut.open(port_hint)
+    except (RuntimeError, LookupError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    with midi_out:
+        clock: ClockEngine | None = None
+
+        def on_step(step_index: int, step_time_ns: int, step_duration_ns: int) -> None:
+            assert clock is not None
+            hit = bass_notes.get(step_index % 16)
+            if hit is None:
+                return
+            note, gate_steps = hit
+            gate_ns = max(12_000_000, round(gate_steps * step_duration_ns))
+
+            def _on(ch: int = channel, n: int = note) -> None:
+                midi_out.send_note_on(ch, n, 96)
+
+            def _off(ch: int = channel, n: int = note) -> None:
+                midi_out.send_note_off(ch, n)
+
+            clock.schedule(step_time_ns, EventPriority.NOTE_ON, _on)
+            clock.schedule(step_time_ns + gate_ns, EventPriority.NOTE_OFF, _off)
+
+        clock = ClockEngine(
+            midi_out,
+            bpm=args.bpm,
+            send_transport=False,
+            on_step=on_step,
+        )
+
+        stop_requested = False
+
+        def _handle_signal(_signum: int, _frame: object) -> None:
+            nonlocal stop_requested
+            stop_requested = True
+
+        prev_sigint = signal.signal(signal.SIGINT, _handle_signal)
+        prev_sigterm = signal.signal(signal.SIGTERM, _handle_signal)
+
+        print(
+            f"tr8s-core synth-ping | port={midi_out.port_name!r} | synth_ch={channel + 1} "
+            f"| bpm={clock.bpm:.1f}"
+        )
+        print("Ensure TR-8S Soft Thru is ON. Press Ctrl+C to stop.")
+
+        try:
+            clock.start(max_ticks=max_ticks)
+            while clock.is_running and not stop_requested:
+                time.sleep(0.05)
+        finally:
+            clock.stop(panic=True)
+            signal.signal(signal.SIGINT, prev_sigint)
+            signal.signal(signal.SIGTERM, prev_sigterm)
+
+        print(f"Stopped cleanly | steps={clock.stats.steps_dispatched}")
+    return 0
+
+
 def _cmd_run(args: argparse.Namespace) -> int:
     config_path = Path(args.config) if args.config else None
     tr8s_map = load_tr8s_map(config_path)
@@ -330,7 +435,17 @@ def _cmd_run(args: argparse.Namespace) -> int:
 
     port_hint = args.port if args.port is not None else tr8s_map.port_hint
     scenes_dir = Path(args.scenes_dir)
-    pattern = build_archetype(args.archetype, seed=args.seed)
+    synth_channel: int | None = None
+    if not args.no_synth:
+        if not (1 <= args.synth_channel <= 16):
+            print(
+                f"error: --synth-channel must be in range 1..16, got {args.synth_channel}",
+                file=sys.stderr,
+            )
+            return 2
+        synth_channel = args.synth_channel - 1
+
+    pattern = build_archetype(args.archetype, seed=args.seed, synth_channel=synth_channel)
     if args.bpm is not None:
         pattern.bpm = args.bpm
 
@@ -453,6 +568,8 @@ def _cmd_run(args: argparse.Namespace) -> int:
                     dirty.set()
                 elif ch in KEY_TO_INSTRUMENT:
                     engine.submit(ToggleMute(KEY_TO_INSTRUMENT[ch]))
+                elif ch == "b":
+                    engine.submit(ToggleSynthMute())
                 elif ch == " ":
                     engine.submit(TogglePlay())
                 elif ch == "c":
@@ -562,6 +679,30 @@ def build_parser() -> argparse.ArgumentParser:
         help="Optional number of 16-step bars to play before exiting automatically.",
     )
 
+    synth_ping = sub.add_parser(
+        "synth-ping",
+        help="Send a 16-step mono bass test to an external synth (e.g., MS-5 on CH 1).",
+    )
+    synth_ping.add_argument("--bpm", type=float, default=132.0, help="Tempo in BPM (default: 132).")
+    synth_ping.add_argument(
+        "--channel",
+        type=int,
+        default=1,
+        help="1-based MIDI channel for the external synth (default: 1).",
+    )
+    synth_ping.add_argument(
+        "--port",
+        type=str,
+        default=None,
+        help=f"Substring to match MIDI output port (default: {DEFAULT_PORT_HINT!r}).",
+    )
+    synth_ping.add_argument(
+        "--bars",
+        type=int,
+        default=2,
+        help="Number of 16-step bars to play (default: 2).",
+    )
+
     run = sub.add_parser("run", help="Launch the interactive live electro sequencer dashboard.")
     run.add_argument(
         "--archetype",
@@ -596,6 +737,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="Directory for JSON scene snapshots (default: scenes).",
     )
     run.add_argument(
+        "--synth-channel",
+        type=int,
+        default=1,
+        help="1-based MIDI channel for external synth track (default: 1).",
+    )
+    run.add_argument(
+        "--no-synth",
+        action="store_true",
+        help="Disable the external synth track (TR-8S drums only).",
+    )
+    run.add_argument(
         "--no-transport",
         action="store_true",
         help="Send MIDI Clock (0xF8) without MIDI Start/Stop (0xFA/0xFC).",
@@ -612,6 +764,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_ports()
     if args.command == "ping":
         return _cmd_ping(args)
+    if args.command == "synth-ping":
+        return _cmd_synth_ping(args)
     if args.command == "run":
         return _cmd_run(args)
     return 2

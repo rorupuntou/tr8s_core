@@ -16,11 +16,13 @@ from tr8s_core.commands import (
     ResetArchetype,
     SaveScene,
     SetBpm,
+    SetSynthTranspose,
     SetTrackLength,
     SetVelocityScale,
     ToggleCCAutomation,
     ToggleLock,
     ToggleMute,
+    ToggleSynthMute,
     TriggerMacro,
     Undo,
 )
@@ -85,7 +87,7 @@ def _make_engine(
 
 
 def test_engine_dispatches_step_lock_before_note_on_and_ratchets() -> None:
-    pat = build_archetype("drexciya", seed=1)
+    pat = build_archetype("drexciya", seed=1, synth_channel=None)
     for tr in pat.tracks.values():
         tr.muted = True
     pat.lfos.clear()
@@ -187,7 +189,7 @@ def test_reset_archetype_restores_clean_pattern_keeping_bpm_and_mutes() -> None:
 
 
 def test_cc_automation_toggle_and_velocity_headroom() -> None:
-    pat = build_archetype("drexciya", seed=1)
+    pat = build_archetype("drexciya", seed=1, synth_channel=None)
     for tr in pat.tracks.values():
         tr.muted = True
     pat.tracks[Instrument.HT] = Track(
@@ -205,3 +207,23 @@ def test_cc_automation_toggle_and_velocity_headroom() -> None:
     assert ccs == []
     assert len(note_ons) == 1
     assert note_ons[0].velocity == 75
+
+
+def test_synth_track_dispatches_on_channel_1_and_supports_transpose_and_mute() -> None:
+    pat = build_archetype("drexciya", seed=1, synth_channel=0)
+    for tr in pat.tracks.values():
+        tr.muted = True
+    pat.lfos.clear()
+
+    engine, port, _ = _make_engine(pattern=pat)
+    engine.submit(SetSynthTranspose(2))
+    engine.clock.run_blocking(max_ticks=6)
+
+    synth_notes = [m for m in port.messages if m.type == "note_on" and m.channel == 0]
+    assert len(synth_notes) == 1
+    assert synth_notes[0].note == 38  # C2 (36) + 2 semitones = D2 (38)
+
+    port.messages.clear()
+    engine.submit(ToggleSynthMute())
+    engine.clock.run_blocking(max_ticks=6)
+    assert [m for m in port.messages if m.type == "note_on" and m.channel == 0] == []

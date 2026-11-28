@@ -154,9 +154,91 @@ class Track:
         )
 
 
+# Dark scales (semitone intervals from root) for electro / IDM synth lines.
+SCALE_MINOR: tuple[int, ...] = (0, 2, 3, 5, 7, 8, 10)
+SCALE_PHRYGIAN: tuple[int, ...] = (0, 1, 3, 5, 7, 8, 10)
+SCALE_DORIAN: tuple[int, ...] = (0, 2, 3, 5, 7, 9, 10)
+SCALE_LOCRIAN: tuple[int, ...] = (0, 1, 3, 5, 6, 8, 10)
+
+
+@dataclass(slots=True)
+class SynthStep:
+    """Single step for an external mono/paraphonic hardware synth (MS-5 / Poly D)."""
+
+    notes: tuple[int, ...] = ()
+    velocity: int = 100
+    probability: float = 1.0
+    gate_steps: float = 0.45
+
+    @property
+    def active(self) -> bool:
+        return len(self.notes) > 0
+
+    def clone(self) -> SynthStep:
+        return SynthStep(
+            notes=tuple(self.notes),
+            velocity=self.velocity,
+            probability=self.probability,
+            gate_steps=self.gate_steps,
+        )
+
+
+@dataclass(slots=True)
+class SynthTrack:
+    """Polymetric melodic/bass track targeting an external MIDI synth channel."""
+
+    name: str = "MS-5"
+    channel: int = 0  # MIDI Channel 1 (0-indexed)
+    steps: list[SynthStep] = field(default_factory=list)
+    root: int = 36  # C2
+    scale: tuple[int, ...] = SCALE_PHRYGIAN
+    muted: bool = False
+    locked: bool = False
+    resync_bars: int | None = None
+
+    @property
+    def length(self) -> int:
+        return len(self.steps)
+
+    def step_index_at(self, global_step: int) -> int:
+        if not self.steps:
+            return 0
+        if self.resync_bars is not None and self.resync_bars > 0:
+            cycle = self.resync_bars * 16
+            return (global_step % cycle) % len(self.steps)
+        return global_step % len(self.steps)
+
+    def resize(self, new_length: int) -> None:
+        clamped = max(1, min(64, new_length))
+        current = len(self.steps)
+        if clamped < current:
+            self.steps = self.steps[:clamped]
+        elif clamped > current:
+            self.steps.extend(SynthStep() for _ in range(clamped - current))
+
+    def transpose(self, semitones: int) -> None:
+        """Transpose all active notes and root within safe MIDI range (24..84)."""
+        self.root = max(24, min(72, self.root + semitones))
+        for step in self.steps:
+            if step.notes:
+                step.notes = tuple(max(24, min(84, n + semitones)) for n in step.notes)
+
+    def clone(self) -> SynthTrack:
+        return SynthTrack(
+            name=self.name,
+            channel=self.channel,
+            steps=[s.clone() for s in self.steps],
+            root=self.root,
+            scale=tuple(self.scale),
+            muted=self.muted,
+            locked=self.locked,
+            resync_bars=self.resync_bars,
+        )
+
+
 @dataclass(slots=True)
 class Pattern:
-    """Complete musical state of an 11-track TR-8S pattern."""
+    """Complete musical state of an 11-track TR-8S pattern + optional external synth."""
 
     name: str
     seed: int
@@ -165,6 +247,7 @@ class Pattern:
     density: float = 1.0
     tracks: dict[Instrument, Track] = field(default_factory=dict)
     lfos: list[LfoSpec] = field(default_factory=list)
+    synth: SynthTrack | None = None
 
     def clone(self) -> Pattern:
         return Pattern(
@@ -175,6 +258,7 @@ class Pattern:
             density=self.density,
             tracks={inst: tr.clone() for inst, tr in self.tracks.items()},
             lfos=[lfo.clone() for lfo in self.lfos],
+            synth=self.synth.clone() if self.synth is not None else None,
         )
 
 
@@ -271,8 +355,196 @@ def _build_polymetric_perc(
     return Track(instrument=instrument, steps=steps, resync_bars=resync_bars)
 
 
-def build_archetype(name: str, seed: int = 1312) -> Pattern:
-    """Create one of the 8 contrasting electro base scenes."""
+def _synth_from_map(
+    length: int,
+    root: int,
+    scale: tuple[int, ...],
+    hits: dict[int, tuple[int, int, float, float]],
+    *,
+    channel: int = 0,
+    resync_bars: int | None = None,
+) -> SynthTrack:
+    """Build a mono SynthTrack from `{idx: (offset, velocity, probability, gate_steps)}`."""
+    steps = [SynthStep() for _ in range(length)]
+    for idx, (offset, vel, prob, gate) in hits.items():
+        if 0 <= idx < length:
+            note = max(24, min(84, root + offset))
+            steps[idx] = SynthStep(
+                notes=(note,),
+                velocity=vel,
+                probability=prob,
+                gate_steps=gate,
+            )
+    return SynthTrack(
+        name="MS-5",
+        channel=channel,
+        steps=steps,
+        root=root,
+        scale=scale,
+        resync_bars=resync_bars,
+    )
+
+
+def build_synth_for_archetype(name: str, *, channel: int = 0) -> SynthTrack:
+    """Create a dark electro/IDM mono bassline tailored to `name` (MS-5 / Poly D)."""
+    key = name.lower()
+
+    if key == "drexciya":
+        # C Phrygian driving electro bass (16 steps) with staccato + legato slides.
+        return _synth_from_map(
+            16,
+            root=36,  # C2
+            scale=SCALE_PHRYGIAN,
+            hits={
+                0: (0, 112, 1.0, 0.45),
+                2: (0, 92, 0.9, 0.35),
+                3: (1, 104, 0.95, 1.15),  # slide into Db2
+                6: (3, 108, 1.0, 0.45),
+                8: (0, 102, 0.9, 0.40),
+                10: (7, 110, 1.0, 0.40),
+                11: (5, 96, 0.85, 1.15),
+                14: (10, 106, 0.95, 0.55),
+            },
+            channel=channel,
+        )
+
+    if key == "broken":
+        # F Phrygian syncopated broken-beat sub/lead (16 steps).
+        return _synth_from_map(
+            16,
+            root=41,  # F2
+            scale=SCALE_PHRYGIAN,
+            hits={
+                0: (0, 114, 1.0, 0.65),
+                3: (-12, 98, 0.85, 0.40),
+                5: (1, 106, 0.95, 1.15),
+                8: (3, 110, 1.0, 0.50),
+                11: (7, 102, 0.9, 0.35),
+                14: (8, 108, 0.95, 0.70),
+            },
+            channel=channel,
+        )
+
+    if key == "fifteen":
+        # D Minor 5/4 hypnotic bassline (20 steps = Radiohead 15 Step meter).
+        return _synth_from_map(
+            20,
+            root=38,  # D2
+            scale=SCALE_MINOR,
+            hits={
+                0: (0, 112, 1.0, 0.55),
+                3: (3, 100, 0.9, 0.45),
+                5: (5, 104, 0.95, 0.40),
+                8: (0, 110, 1.0, 0.55),
+                10: (7, 106, 0.9, 1.15),
+                12: (5, 102, 0.95, 0.45),
+                15: (10, 108, 1.0, 0.50),
+                18: (3, 96, 0.85, 0.40),
+            },
+            channel=channel,
+        )
+
+    if key == "bogner":
+        # A Dorian analog-lab minimal sequence (18 steps) with octave leaps.
+        return _synth_from_map(
+            18,
+            root=45,  # A2
+            scale=SCALE_DORIAN,
+            hits={
+                0: (0, 104, 1.0, 0.35),
+                3: (7, 94, 0.9, 0.30),
+                6: (-12, 108, 1.0, 0.60),
+                9: (2, 98, 0.85, 0.35),
+                12: (9, 102, 0.95, 0.40),
+                15: (12, 96, 0.9, 0.30),
+            },
+            channel=channel,
+        )
+
+    if key == "drukqs":
+        # E Phrygian nervous drill'n'bass octave line (16 steps).
+        return _synth_from_map(
+            16,
+            root=40,  # E2
+            scale=SCALE_PHRYGIAN,
+            hits={
+                0: (0, 114, 1.0, 0.35),
+                2: (12, 98, 0.85, 0.30),
+                5: (1, 108, 0.95, 1.15),
+                7: (3, 96, 0.8, 0.30),
+                10: (0, 112, 1.0, 0.40),
+                11: (7, 104, 0.9, 0.30),
+                13: (13, 100, 0.85, 0.35),
+                15: (10, 106, 0.9, 0.35),
+            },
+            channel=channel,
+        )
+
+    if key == "autechre":
+        # G Locrian 11-step polymetric bass crossing the 15/13/11/9/7/5 drum grid.
+        return _synth_from_map(
+            11,
+            root=43,  # G2
+            scale=SCALE_LOCRIAN,
+            hits={
+                0: (0, 110, 1.0, 0.50),
+                2: (1, 96, 0.85, 0.35),
+                5: (6, 108, 0.95, 1.15),
+                7: (3, 100, 0.9, 0.40),
+                9: (-12, 112, 0.95, 0.55),
+            },
+            channel=channel,
+            resync_bars=8,
+        )
+
+    if key == "morphology":
+        # C# Phrygian cold sci-fi bass (16 steps).
+        return _synth_from_map(
+            16,
+            root=37,  # C#2
+            scale=SCALE_PHRYGIAN,
+            hits={
+                0: (0, 110, 1.0, 0.60),
+                6: (1, 104, 0.95, 1.15),
+                8: (3, 100, 0.9, 0.45),
+                10: (7, 108, 1.0, 0.50),
+                14: (8, 102, 0.9, 0.65),
+            },
+            channel=channel,
+        )
+
+    # Default / grips: E Minor aggressive low-end stomp (16 steps).
+    return _synth_from_map(
+        16,
+        root=40,  # E2
+        scale=SCALE_MINOR,
+        hits={
+            0: (0, 118, 1.0, 0.55),
+            1: (0, 102, 0.9, 0.35),
+            6: (3, 112, 1.0, 0.50),
+            10: (0, 116, 1.0, 0.45),
+            11: (-2, 106, 0.9, 1.15),
+            14: (7, 110, 0.95, 0.55),
+        },
+        channel=channel,
+    )
+
+
+def build_archetype(
+    name: str,
+    seed: int = 1312,
+    *,
+    synth_channel: int | None = 0,
+) -> Pattern:
+    """Create one of the 8 electro base scenes with an optional mono/paraphonic synth line."""
+    pat = _build_drum_archetype(name, seed=seed)
+    if synth_channel is not None:
+        pat.synth = build_synth_for_archetype(pat.name, channel=synth_channel)
+    return pat
+
+
+def _build_drum_archetype(name: str, seed: int = 1312) -> Pattern:
+    """Internal builder for the 11-track TR-8S drum patterns."""
     key = name.lower()
     rng = random.Random(seed)
 
@@ -1073,5 +1345,23 @@ def mutate_pattern(
                         max(0.35, min(1.0, step.probability + rng.uniform(-0.15, 0.15))),
                         2,
                     )
+
+    # In-scale groove-safe synth mutation (keeps root anchor on step 0).
+    if mutated.synth is not None and not mutated.synth.locked and len(mutated.synth.steps) > 1:
+        synth = mutated.synth
+        if rng.random() < clamped_intensity * 0.85:
+            idx = rng.randint(1, len(synth.steps) - 1)
+            s_step = synth.steps[idx]
+            if s_step.active and rng.random() < 0.35:
+                # Toggle legato slide or nudge pitch within scale.
+                s_step.gate_steps = 1.15 if s_step.gate_steps < 1.0 else 0.45
+            else:
+                interval = rng.choice(synth.scale)
+                octave = rng.choice((0, 0, 12, -12))
+                note = max(24, min(72, synth.root + interval + octave))
+                s_step.notes = (note,)
+                s_step.velocity = rng.randint(88, 114)
+                s_step.probability = round(rng.uniform(0.75, 1.0), 2)
+                s_step.gate_steps = rng.choice((0.35, 0.45, 0.6, 1.15))
 
     return mutated
