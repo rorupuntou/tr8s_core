@@ -713,214 +713,237 @@ def _poly_from_map(
 
 
 def build_poly_for_archetype(name: str, *, channel: int = 2) -> SynthTrack:
-    """Create syncopated, quarter-note-triplet & off-grid dissonant voicings for Poly D."""
+    """Create slow, dark 64-step (4-bar) half-note-triplet & off-grid voicings for Poly D.
+
+    Pitched in the warm mid-low register (C3=48..F#3=54) so minor-2nd & tritone voicings
+    sound dark and hypnotic instead of harsh/piercing.
+    """
     key = name.lower()
 
     if key == "01_boot":
-        # C Tritone Cell (C4=60): quarter-note triplets (0 -> 2.67 -> 5.33) & laid-back pads.
+        # C Tritone Cell (C3=48), 64 steps (4 bars): half-note triplets (0 -> 5.33 -> 10.67).
         return _poly_from_map(
-            32,
-            root=60,
+            64,
+            root=48,  # C3 (1 octave lower, warm dark register)
             scale=SCALE_TRITONE_CELL,
             chords={
-                # Bar 1: true quarter-note triplet (3 chords across beats 1-2) + laid-back hold
-                0: ((0, 6, 13), 94, 2.4, 0.00),
-                2: ((0, 1, 7), 90, 2.4, 0.67),  # exact 8/3 = 2.667
-                5: ((0, 6, 11), 92, 5.2, 0.33),  # exact 16/3 = 5.333 (floats across beat 3!)
-                11: ((1, 6, 12), 90, 4.4, 0.25),  # laid-back syncopation into bar 2
-                # Bar 2: wide off-grid suspension + closing quarter-note triplet turnaround
-                16: ((0, 6, 13), 94, 5.8, 0.18),  # slightly behind the downbeat
-                22: ((0, 5, 6), 92, 2.4, 0.33),
-                26: ((0, 6, 7), 92, 2.4, 0.67),
-                29: ((1, 6, 12), 94, 2.6, 0.33),
+                # Bar 1: true half-note triplet (3 chords across full 16-step bar)
+                0: ((0, 6, 13), 94, 4.8, 0.00),
+                5: ((0, 1, 7), 90, 4.8, 0.33),  # 16/3 = 5.33
+                10: ((0, 6, 11), 92, 5.2, 0.67),  # 32/3 = 10.67
+                # Bar 2: breath + two dragged off-grid suspensions
+                18: ((1, 6, 12), 90, 6.2, 0.33),
+                26: ((0, 5, 6), 92, 5.6, 0.25),
+                # Bar 3: second half-note triplet with higher inversion
+                32: ((0, 7, 13), 94, 4.8, 0.00),
+                37: ((0, 6, 7), 90, 4.8, 0.33),
+                42: ((1, 6, 11), 92, 5.4, 0.67),
+                # Bar 4: wide cinematic hold + late pickup into bar 1
+                50: ((0, 6, 13), 92, 7.5, 0.25),
+                59: ((0, 1, 6), 90, 4.2, 0.33),
             },
             channel=channel,
         )
 
     if key == "02_drexciya":
-        # C# Octatonic (C#4=61): syncopated triplet-feel stabs pushing against the electro kick.
+        # C# Octatonic (C#3=49), 64 steps: half-note-triplet electro stabs & evolving bars 1-4.
         return _poly_from_map(
-            32,
-            root=61,
+            64,
+            root=49,
             scale=SCALE_OCTATONIC,
             chords={
-                0: ((0, 6, 7), 94, 1.8, 0.15),
-                5: ((0, 1, 6), 92, 1.5, 0.33),
-                8: ((1, 6, 12), 94, 2.2, 0.67),
-                13: ((0, 5, 6), 92, 2.2, 0.33),
-                16: ((0, 6, 13), 96, 1.8, 0.15),
-                21: ((0, 6, 7), 92, 1.5, 0.33),
-                26: ((0, 6, 11), 94, 2.2, 0.67),
-                29: ((0, 1, 6), 96, 2.2, 0.33),
+                0: ((0, 6, 7), 94, 3.6, 0.00),
+                5: ((0, 1, 6), 90, 3.6, 0.33),
+                10: ((1, 6, 12), 92, 4.2, 0.67),
+                19: ((0, 6, 13), 94, 4.8, 0.25),
+                26: ((0, 5, 6), 92, 4.5, 0.33),
+                32: ((0, 6, 11), 94, 3.6, 0.00),
+                37: ((0, 1, 7), 92, 3.6, 0.33),
+                42: ((0, 6, 7), 94, 4.4, 0.67),
+                51: ((1, 6, 12), 92, 5.5, 0.25),
+                58: ((0, 6, 13), 94, 4.8, 0.67),
             },
             channel=channel,
         )
 
     if key == "03_broken":
-        # G Locrian (G3=55): laid-back syncopated clusters + 3-against-2 float on bar 2.
+        # G Locrian (G2=43 -> G3=55? Keep warm mid-low D#3/G3=50..55 -> use G2+7 or G3=50):
+        # G2+12 = 55 can get bright on +13, so root=43+7? Better root=50 (D3) or 47 (B2)?
+        # Keep true G root at G3=55 with tighter/lower voicings (negative offsets -> G2..D4).
         return _poly_from_map(
-            32,
+            64,
             root=55,
             scale=SCALE_LOCRIAN,
             chords={
-                0: ((0, 6, 13), 94, 2.4, 0.22),
-                6: ((0, 1, 6), 92, 1.8, 0.33),
-                11: ((0, 6, 7), 94, 2.6, 0.25),
-                16: ((0, 1, 7), 94, 2.4, 0.00),
-                18: ((5, 6, 12), 92, 2.4, 0.67),  # quarter-note triplet
-                21: ((1, 6, 11), 94, 3.2, 0.33),
-                27: ((0, 6, 13), 94, 3.0, 0.25),
+                0: ((-12, -6, 1), 94, 4.6, 0.20),  # G2 + Db3 + Ab3
+                5: ((-12, -11, -5), 90, 4.6, 0.33),
+                11: ((-12, -6, -1), 92, 4.8, 0.25),
+                18: ((-11, -6, 0), 92, 5.8, 0.67),
+                26: ((-12, -7, -6), 92, 5.0, 0.33),
+                32: ((-12, -6, 1), 94, 4.8, 0.00),
+                37: ((-12, -5, 1), 90, 4.8, 0.33),
+                42: ((-11, -6, -1), 92, 5.2, 0.67),
+                51: ((-12, -6, 0), 94, 6.4, 0.25),
             },
             channel=channel,
         )
 
     if key == "04_fifteen":
-        # F# Hungarian (F#4=66, 20 steps = 5/4): off-grid aug-4th stabs floating across 5/4.
+        # F# Hungarian (F#3=54, 40 steps = two 5/4 bars): slow evolving 5/4 dissonant pads.
         return _poly_from_map(
-            20,
-            root=66,
+            40,
+            root=54,
             scale=SCALE_HUNGARIAN,
             chords={
-                0: ((0, 6, 7), 94, 3.2, 0.15),
-                5: ((0, 6, 11), 92, 2.6, 0.33),
-                10: ((0, 1, 6), 94, 2.8, 0.20),
-                13: ((0, 7, 13), 92, 2.4, 0.67),
-                16: ((1, 6, 12), 94, 3.0, 0.33),
+                0: ((0, 6, 7), 94, 5.5, 0.15),
+                7: ((0, 6, 11), 90, 5.0, 0.33),
+                13: ((0, 1, 6), 92, 5.5, 0.67),
+                20: ((0, 6, 13), 94, 6.0, 0.15),
+                27: ((0, 5, 6), 90, 5.0, 0.33),
+                34: ((1, 6, 12), 92, 5.2, 0.25),
             },
             channel=channel,
         )
 
     if key == "05_testbed":
-        # F Tritone Cell (F3=53): syncopated triplet-driven Client_03 metallic stabs.
+        # F Tritone Cell (F3=53), 64 steps: slow industrial half-note-triplet swells.
         return _poly_from_map(
-            32,
+            64,
             root=53,
             scale=SCALE_TRITONE_CELL,
             chords={
-                0: ((0, 6, 12), 96, 1.6, 0.10),
-                5: ((0, 1, 6), 94, 1.4, 0.33),
-                10: ((0, 6, 7), 96, 2.0, 0.67),
-                13: ((0, 5, 6), 94, 1.8, 0.33),
-                16: ((0, 6, 13), 96, 1.6, 0.15),
-                21: ((1, 6, 11), 94, 1.8, 0.33),
-                26: ((0, 1, 7), 96, 2.2, 0.67),
-                29: ((0, 6, 12), 98, 2.0, 0.33),
+                0: ((0, 6, 7), 96, 4.2, 0.00),
+                5: ((0, 1, 6), 92, 4.2, 0.33),
+                10: ((0, 6, 11), 94, 4.6, 0.67),
+                19: ((1, 6, 12), 94, 5.4, 0.25),
+                27: ((0, 5, 6), 92, 4.4, 0.33),
+                32: ((0, 6, 13), 96, 4.2, 0.00),
+                37: ((0, 1, 7), 92, 4.2, 0.33),
+                42: ((0, 6, 7), 94, 4.8, 0.67),
+                50: ((0, 6, 11), 96, 6.8, 0.25),
             },
             channel=channel,
         )
 
     if key == "06_drukqs":
-        # E Octatonic (E4=64): erratic triplet stabs (3-against-2) cutting across braindance drums.
+        # E Octatonic (E3=52), 64 steps: dark half-note-triplet counterpoint under fast drums.
         return _poly_from_map(
-            32,
-            root=64,
+            64,
+            root=52,
             scale=SCALE_OCTATONIC,
             chords={
-                0: ((0, 1, 7), 96, 1.4, 0.00),
-                2: ((0, 6, 7), 92, 1.4, 0.67),
-                5: ((0, 6, 13), 94, 1.8, 0.33),
-                11: ((0, 5, 6), 94, 1.8, 0.25),
-                16: ((1, 6, 12), 96, 1.4, 0.18),
-                21: ((0, 6, 11), 94, 1.4, 0.33),
-                24: ((0, 1, 6), 96, 1.8, 0.00),
-                26: ((0, 6, 7), 94, 1.6, 0.67),
-                29: ((0, 6, 13), 96, 2.0, 0.33),
+                0: ((0, 1, 7), 94, 4.0, 0.00),
+                5: ((0, 6, 7), 92, 4.0, 0.33),
+                10: ((0, 6, 13), 94, 4.6, 0.67),
+                18: ((0, 5, 6), 92, 5.0, 0.25),
+                26: ((1, 6, 12), 94, 4.6, 0.33),
+                32: ((0, 6, 11), 94, 4.0, 0.00),
+                37: ((0, 1, 6), 92, 4.0, 0.33),
+                42: ((0, 7, 13), 94, 4.8, 0.67),
+                52: ((0, 6, 7), 94, 6.2, 0.25),
             },
             channel=channel,
         )
 
     if key == "07_rupture":
-        # Bb Locrian (Bb3=58): dragged, heavy off-grid industrial tritone slabs.
+        # Bb Locrian (Bb2=46), 64 steps: heavy low-mid industrial tritone slabs.
         return _poly_from_map(
-            32,
-            root=58,
+            64,
+            root=46,
             scale=SCALE_LOCRIAN,
             chords={
-                0: ((0, 6, 12), 100, 3.0, 0.20),
-                5: ((0, 1, 6), 96, 2.4, 0.33),
-                11: ((0, 6, 7), 98, 3.2, 0.25),
-                16: ((1, 6, 13), 100, 2.4, 0.00),
-                18: ((0, 6, 12), 96, 2.4, 0.67),
-                21: ((0, 1, 6), 98, 4.0, 0.33),
+                0: ((0, 6, 12), 98, 5.2, 0.15),
+                6: ((0, 1, 6), 94, 4.8, 0.33),
+                16: ((0, 6, 7), 98, 5.2, 0.00),
+                21: ((1, 6, 13), 94, 4.8, 0.33),
+                26: ((0, 5, 6), 96, 5.2, 0.67),
+                36: ((0, 6, 12), 98, 6.4, 0.25),
+                48: ((0, 1, 6), 96, 6.0, 0.15),
+                56: ((0, 6, 11), 98, 6.5, 0.33),
             },
             channel=channel,
         )
 
     if key == "08_dissolve":
-        # C Tritone Cell (C4=60): wide, dragged triplet pads for a hypnotic closing.
+        # C Tritone Cell (C3=48), 64 steps: ultra-slow cinematic closing pads.
         return _poly_from_map(
-            32,
-            root=60,
+            64,
+            root=48,
             scale=SCALE_TRITONE_CELL,
             chords={
-                0: ((0, 6, 13), 92, 5.0, 0.20),
-                5: ((0, 6, 11), 90, 5.2, 0.33),
-                11: ((0, 1, 7), 92, 5.0, 0.25),
-                18: ((1, 6, 12), 90, 5.4, 0.67),
-                24: ((0, 6, 13), 92, 6.2, 0.33),
+                0: ((0, 6, 13), 92, 7.5, 0.15),
+                10: ((0, 6, 11), 90, 7.5, 0.67),
+                21: ((0, 1, 7), 92, 7.5, 0.33),
+                32: ((1, 6, 12), 90, 7.5, 0.15),
+                42: ((0, 5, 6), 92, 7.5, 0.67),
+                53: ((0, 6, 13), 92, 8.0, 0.33),
             },
             channel=channel,
         )
 
     if key == "09_morphology":
-        # F# Locrian (F#3=54): floating sci-fi triplet chords against electro pulse.
+        # F# Locrian (F#3=54), 64 steps: slow sci-fi half-note-triplet pads.
         return _poly_from_map(
-            32,
+            64,
             root=54,
             scale=SCALE_LOCRIAN,
             chords={
-                0: ((0, 6, 13), 94, 2.5, 0.00),
-                2: ((0, 1, 6), 90, 2.5, 0.67),
-                5: ((0, 6, 7), 92, 4.2, 0.33),
-                13: ((0, 6, 11), 92, 3.0, 0.25),
-                18: ((0, 5, 6), 94, 2.5, 0.67),
-                21: ((1, 6, 12), 92, 4.5, 0.33),
-                27: ((0, 6, 13), 92, 3.6, 0.25),
+                0: ((0, 6, 13), 92, 4.8, 0.00),
+                5: ((0, 1, 6), 90, 4.8, 0.33),
+                10: ((0, 6, 7), 92, 5.4, 0.67),
+                20: ((0, 6, 11), 90, 6.2, 0.25),
+                32: ((0, 5, 6), 92, 4.8, 0.00),
+                37: ((1, 6, 12), 90, 4.8, 0.33),
+                42: ((0, 7, 13), 92, 5.6, 0.67),
+                52: ((0, 6, 13), 92, 7.0, 0.25),
             },
             channel=channel,
         )
 
     if key == "10_autechre":
-        # G Octatonic (G3=55, 12-step polymetric off-grid clusters).
+        # G Octatonic (G2=43 -> root=55 with -12..+1 warm voicings), 24-step polymetric clusters.
         return _poly_from_map(
-            12,
+            24,
             root=55,
             scale=SCALE_OCTATONIC,
             chords={
-                0: ((0, 1, 6), 94, 2.2, 0.20),
-                3: ((0, 6, 7), 90, 2.0, 0.67),
-                7: ((0, 5, 6), 92, 2.4, 0.33),
+                0: ((-12, -11, -6), 92, 4.6, 0.15),
+                7: ((-12, -6, -5), 90, 4.4, 0.33),
+                14: ((-12, -7, -6), 92, 5.0, 0.67),
             },
             channel=channel,
             resync_bars=8,
         )
 
     if key == "11_idioteque":
-        # C# Tritone Cell (C#4=61): dragged off-grid dissonant slabs.
+        # C# Tritone Cell (C#3=49), 64 steps: slow dragged 4-bar dissonant slabs.
         return _poly_from_map(
-            32,
-            root=61,
+            64,
+            root=49,
             scale=SCALE_TRITONE_CELL,
             chords={
-                0: ((0, 6, 7), 94, 5.2, 0.25),
-                6: ((0, 1, 7), 92, 5.2, 0.33),
-                13: ((0, 6, 13), 94, 5.2, 0.25),
-                21: ((0, 6, 11), 92, 5.2, 0.33),
-                27: ((1, 6, 12), 94, 4.2, 0.25),
+                0: ((0, 6, 7), 94, 7.0, 0.20),
+                10: ((0, 1, 7), 92, 6.5, 0.67),
+                21: ((0, 6, 13), 94, 7.0, 0.33),
+                32: ((0, 6, 11), 92, 7.0, 0.20),
+                42: ((1, 6, 12), 94, 6.5, 0.67),
+                53: ((0, 5, 6), 92, 7.0, 0.33),
             },
             channel=channel,
         )
 
-    # 12_bogner: D Hungarian (D4=62, 18 steps) — laboratory triplet/off-grid clusters.
+    # 12_bogner: D Hungarian (D3=50), 36 steps (two 18-step cycles) — slow lab clusters.
     return _poly_from_map(
-        18,
-        root=62,
+        36,
+        root=50,
         scale=SCALE_HUNGARIAN,
         chords={
-            0: ((0, 6, 13), 90, 2.6, 0.15),
-            5: ((0, 5, 6), 88, 2.6, 0.33),
-            10: ((0, 6, 11), 90, 2.6, 0.67),
-            14: ((0, 1, 7), 88, 2.8, 0.25),
+            0: ((0, 6, 13), 90, 5.0, 0.15),
+            6: ((0, 5, 6), 88, 5.0, 0.33),
+            12: ((0, 6, 11), 90, 5.5, 0.67),
+            18: ((0, 1, 7), 90, 5.0, 0.15),
+            24: ((1, 6, 12), 88, 5.0, 0.33),
+            30: ((0, 6, 7), 90, 5.5, 0.67),
         },
         channel=channel,
     )
@@ -1010,7 +1033,7 @@ def mutate_poly_track(
     regenerate: bool = False,
     seed: int = 1312,
 ) -> SynthTrack:
-    """Mutate or regenerate ONLY the Poly D track with triplet/off-grid dissonant voicings."""
+    """Mutate or regenerate ONLY the Poly D track with slow half-note-triplet dissonant voicings."""
     rng = random.Random(seed)
     out = poly.clone()
     length = len(out.steps)
@@ -1020,30 +1043,30 @@ def mutate_poly_track(
     def _make_dissonant_voicing() -> tuple[int, ...]:
         shape = rng.choice(_DISSONANT_VOICINGS)
         shift = rng.choice((0, 0, 1, 6, -1))
-        return tuple(max(44, min(82, out.root + shift + off)) for off in shape)
+        base_root = min(54, out.root)
+        return tuple(max(38, min(68, base_root + shift + off)) for off in shape)
 
     if regenerate:
         out.steps = [SynthStep() for _ in range(length)]
-        # Build a quarter-note-triplet cell (0, 2+0.67, 5+0.33) + off-grid syncopations.
-        triplet_cells = [(0, 0.0), (2, 0.67), (5, 0.33)]
-        for step_i, micro in triplet_cells:
+        # Half-note-triplet cell in bar 1 (0, 5.33, 10.67) + varied slow phrasing across bars 2-4.
+        for step_i, micro in ((0, 0.0), (5, 0.33), (10, 0.67)):
             if step_i < length:
                 out.steps[step_i] = SynthStep(
                     notes=_make_dissonant_voicing(),
                     velocity=94,
                     probability=1.0,
-                    gate_steps=2.4,
+                    gate_steps=4.8,
                     micro_offset=micro,
                 )
-        extra_slots = [i for i in range(8, length) if (i % 16) in (2, 5, 6, 10, 11, 13)]
-        count = max(2, min(len(extra_slots), round(length / 7)))
+        extra_slots = [i for i in range(16, length) if (i % 16) in (0, 2, 5, 10, 11)]
+        count = max(2, min(len(extra_slots), round(length / 10)))
         for pos in sorted(rng.sample(extra_slots, k=count)):
             out.steps[pos] = SynthStep(
                 notes=_make_dissonant_voicing(),
-                velocity=rng.randint(88, 98),
+                velocity=rng.randint(88, 96),
                 probability=1.0,
-                gate_steps=rng.choice((1.8, 2.4, 3.6, 5.0)),
-                micro_offset=rng.choice((0.20, 0.33, 0.67)),
+                gate_steps=rng.choice((4.2, 5.0, 6.2, 7.5)),
+                micro_offset=rng.choice((0.0, 0.25, 0.33, 0.67)),
             )
         return out
 
@@ -1051,8 +1074,8 @@ def mutate_poly_track(
     if active_indices:
         idx = rng.choice(active_indices)
         out.steps[idx].notes = _make_dissonant_voicing()
-        out.steps[idx].gate_steps = rng.choice((1.6, 2.4, 3.5, 5.0))
-        out.steps[idx].micro_offset = rng.choice((0.0, 0.20, 0.33, 0.67))
+        out.steps[idx].gate_steps = rng.choice((4.0, 5.0, 6.5, 7.5))
+        out.steps[idx].micro_offset = rng.choice((0.0, 0.25, 0.33, 0.67))
     return out
 
 
