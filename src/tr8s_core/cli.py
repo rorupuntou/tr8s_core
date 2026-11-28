@@ -22,6 +22,7 @@ from tr8s_core.commands import (
     Command,
     LoadArchetype,
     Mutate,
+    MutateSynth,
     QueueScene,
     ResetArchetype,
     SaveScene,
@@ -31,6 +32,7 @@ from tr8s_core.commands import (
     SetInstrumentCC,
     SetSwing,
     SetSynthLength,
+    SetSynthScale,
     SetSynthTranspose,
     SetTrackLength,
     SetVelocityScale,
@@ -128,6 +130,8 @@ def parse_colon_command(
             return SetTrackLength(Instrument(args[0].upper()), int(args[1])), None, False
         if verb in ("transpose", "tr") and len(args) == 1:
             return SetSynthTranspose(int(args[0])), None, False
+        if verb == "scale" and len(args) == 1:
+            return SetSynthScale(args[0].lower()), None, False
         if verb == "mutate":
             intensity = float(args[0]) if args else 0.25
             seed = int(args[1]) if len(args) >= 2 else None
@@ -230,8 +234,10 @@ def render_dashboard(
             "-" * 78,
             f"{_ANSI_DIM}[1-9,0,'] Mute TR  [b] Mute Synth  [Space] Play  "
             f"[-/+] BPM ±1  [,/.] Den  [c] CC{_ANSI_RESET}",
-            f"{_ANSI_DIM}[m/M] Mutate  [z] Undo  [x] Reset  [a/A] Scene  "
-            f"[g/h] Scatter  [f] FM  [k] Kick  [s] Save  [:] Cmd  [q] Quit{_ANSI_RESET}",
+            f"{_ANSI_DIM}[m/M] Mutate All  [n/N] Mutate/New MS-5  [o/O] Oct -/+  "
+            f"[z] Undo  [x] Reset  [a/A] Scene (14){_ANSI_RESET}",
+            f"{_ANSI_DIM}[g/h] Scatter  [f] FM  [k] Kick  [r] Reset FX  "
+            f"[s] Save  [:] Cmd  [q] Quit{_ANSI_RESET}",
         ]
     )
 
@@ -586,6 +592,14 @@ def _cmd_run(args: argparse.Namespace) -> int:
                     engine.submit(Mutate(intensity=0.25))
                 elif ch == "M":
                     engine.submit(Mutate(intensity=0.55))
+                elif ch == "n":
+                    engine.submit(MutateSynth(intensity=0.35, regenerate=False))
+                elif ch == "N":
+                    engine.submit(MutateSynth(regenerate=True))
+                elif ch == "o":
+                    engine.submit(SetSynthTranspose(-12))
+                elif ch == "O":
+                    engine.submit(SetSynthTranspose(12))
                 elif ch in ("z", "u"):
                     engine.submit(Undo())
                 elif ch == "x":

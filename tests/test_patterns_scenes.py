@@ -18,18 +18,19 @@ def test_euclidean_distribution() -> None:
     assert mask[0] is True
 
 
-def test_all_eight_curated_archetypes_build_cleanly() -> None:
-    assert len(ARCHETYPE_NAMES) == 8
+def test_all_fourteen_curated_archetypes_build_cleanly() -> None:
+    assert len(ARCHETYPE_NAMES) == 14
     signatures: set[tuple[tuple[bool, ...], tuple[bool, ...]]] = set()
     for name in ARCHETYPE_NAMES:
         pat = build_archetype(name, seed=1312)
         assert pat.name == name
         assert pat.tracks[Instrument.BD].steps[0].active is True
+        assert pat.synth is not None
+        assert pat.synth.steps[0].active is True
         bd_sig = tuple(s.active for s in pat.tracks[Instrument.BD].steps)
         sd_sig = tuple(s.active for s in pat.tracks[Instrument.SD].steps)
         signatures.add((bd_sig, sd_sig))
-    # Every scene must have a genuinely distinct BD/SD rhythmic footprint.
-    assert len(signatures) == 8
+    assert len(signatures) == 14
 
 
 def test_mutate_is_groove_safe_and_respects_locked_tracks() -> None:

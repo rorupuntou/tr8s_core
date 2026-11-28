@@ -15,6 +15,7 @@ from tr8s_core.commands import (
     Command,
     LoadArchetype,
     Mutate,
+    MutateSynth,
     QueueScene,
     ResetArchetype,
     SaveScene,
@@ -24,6 +25,7 @@ from tr8s_core.commands import (
     SetInstrumentCC,
     SetSwing,
     SetSynthLength,
+    SetSynthScale,
     SetSynthTranspose,
     SetTrackLength,
     SetVelocityScale,
@@ -39,9 +41,11 @@ from tr8s_core.commands import (
 from tr8s_core.midi_out import MidiOut
 from tr8s_core.patterns import (
     INSTRUMENT_ORDER,
+    SCALES_BY_NAME,
     Pattern,
     build_archetype,
     mutate_pattern,
+    mutate_synth_track,
 )
 from tr8s_core.scenes import DEFAULT_SCENES_DIR, load_scene, save_scene
 from tr8s_core.tr8s_map import Instrument, TR8SMap
@@ -423,6 +427,49 @@ class SequencerEngine:
             self._push_undo()
             self._pattern.synth.resize(cmd.length)
             self._status = f"{self._pattern.synth.name} length -> {self._pattern.synth.length}"
+
+        elif isinstance(cmd, MutateSynth):
+            if self._pattern.synth is None:
+                self._status = "Synth track disabled"
+                return
+            if self._pattern.synth.locked:
+                self._status = f"{self._pattern.synth.name} is LOCKED"
+                return
+            self._push_undo()
+            next_seed = (
+                cmd.seed
+                if cmd.seed is not None
+                else ((self._pattern.seed * 1103515245 + 12345) & 0x7FFFFFFF)
+            )
+            self._pattern.seed = next_seed
+            self._pattern.synth = mutate_synth_track(
+                self._pattern.synth,
+                intensity=cmd.intensity,
+                regenerate=cmd.regenerate,
+                seed=next_seed,
+            )
+            mode = "New riff" if cmd.regenerate else "Mutated"
+            self._status = f"{self._pattern.synth.name}: {mode} (seed={next_seed})"
+
+        elif isinstance(cmd, SetSynthScale):
+            if self._pattern.synth is None:
+                self._status = "Synth track disabled"
+                return
+            key = cmd.scale_name.lower()
+            if key not in SCALES_BY_NAME:
+                avail = ", ".join(SCALES_BY_NAME)
+                self._status = f"Unknown scale {cmd.scale_name!r}. Use: {avail}"
+                return
+            self._push_undo()
+            self._pattern.synth.scale = SCALES_BY_NAME[key]
+            next_seed = (self._pattern.seed * 1103515245 + 12345) & 0x7FFFFFFF
+            self._pattern.seed = next_seed
+            self._pattern.synth = mutate_synth_track(
+                self._pattern.synth,
+                regenerate=True,
+                seed=next_seed,
+            )
+            self._status = f"{self._pattern.synth.name} scale -> {key}"
 
     def _run_macro(self, name: str) -> None:
         key = name.lower()

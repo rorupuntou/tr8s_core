@@ -174,6 +174,22 @@ class SetSynthLength:
     length: int
 
 
+@dataclass(frozen=True, slots=True)
+class MutateSynth:
+    """Mutate or regenerate only the external synth track within its scale."""
+
+    intensity: float = 0.30
+    regenerate: bool = False
+    seed: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class SetSynthScale:
+    """Switch the external synth track's musical scale (minor, phrygian, dorian, locrian)."""
+
+    scale_name: str
+
+
 type Command = (
     TogglePlay
     | ToggleCCAutomation
@@ -199,4 +215,6 @@ type Command = (
     | ToggleSynthLock
     | SetSynthTranspose
     | SetSynthLength
+    | MutateSynth
+    | SetSynthScale
 )

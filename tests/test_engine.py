@@ -12,10 +12,12 @@ from tr8s_core.clock import ClockEngine
 from tr8s_core.commands import (
     LoadArchetype,
     Mutate,
+    MutateSynth,
     QueueScene,
     ResetArchetype,
     SaveScene,
     SetBpm,
+    SetSynthScale,
     SetSynthTranspose,
     SetTrackLength,
     SetVelocityScale,
@@ -227,3 +229,22 @@ def test_synth_track_dispatches_on_channel_1_and_supports_transpose_and_mute() -
     engine.submit(ToggleSynthMute())
     engine.clock.run_blocking(max_ticks=6)
     assert [m for m in port.messages if m.type == "note_on" and m.channel == 0] == []
+
+
+def test_mutate_synth_only_leaves_drums_untouched_and_supports_scale() -> None:
+    engine, _, _ = _make_engine()
+    drums_before = [
+        (inst, [(s.active, s.velocity) for s in tr.steps])
+        for inst, tr in engine.pattern.tracks.items()
+    ]
+    engine.submit(MutateSynth(regenerate=True, seed=999))
+    engine.submit(SetSynthScale("dorian"))
+    engine.drain_commands()
+
+    drums_after = [
+        (inst, [(s.active, s.velocity) for s in tr.steps])
+        for inst, tr in engine.pattern.tracks.items()
+    ]
+    assert drums_after == drums_before
+    assert engine.pattern.synth is not None
+    assert engine.pattern.synth.steps[0].active is True
