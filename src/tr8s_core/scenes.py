@@ -34,6 +34,60 @@ def _sanitize_scene_name(name: str) -> str:
     return cleaned
 
 
+def _synth_to_dict(synth: SynthTrack | None) -> dict[str, Any] | None:
+    if synth is None:
+        return None
+    return {
+        "name": synth.name,
+        "channel": synth.channel,
+        "root": synth.root,
+        "scale": list(synth.scale),
+        "muted": synth.muted,
+        "locked": synth.locked,
+        "resync_bars": synth.resync_bars,
+        "steps": [
+            {
+                "notes": list(s.notes),
+                "velocity": s.velocity,
+                "probability": s.probability,
+                "gate_steps": s.gate_steps,
+            }
+            for s in synth.steps
+        ],
+    }
+
+
+def _synth_from_dict(
+    raw_synth: Any,
+    *,
+    default_name: str = "MS-5",
+    default_channel: int = 0,
+) -> SynthTrack | None:
+    if not isinstance(raw_synth, dict):
+        return None
+    s_steps = [
+        SynthStep(
+            notes=tuple(max(0, min(127, int(n))) for n in s.get("notes", [])),
+            velocity=max(0, min(127, int(s.get("velocity", 100)))),
+            probability=max(0.0, min(1.0, float(s.get("probability", 1.0)))),
+            gate_steps=max(0.1, min(8.0, float(s.get("gate_steps", 0.65)))),
+        )
+        for s in raw_synth.get("steps", [])
+    ]
+    s_resync = raw_synth.get("resync_bars")
+    raw_scale = raw_synth.get("scale", list(SCALE_PHRYGIAN))
+    return SynthTrack(
+        name=str(raw_synth.get("name", default_name)),
+        channel=max(0, min(15, int(raw_synth.get("channel", default_channel)))),
+        steps=s_steps or [SynthStep() for _ in range(16)],
+        root=max(24, min(72, int(raw_synth.get("root", 36)))),
+        scale=tuple(int(i) for i in raw_scale) or SCALE_PHRYGIAN,
+        muted=bool(raw_synth.get("muted", False)),
+        locked=bool(raw_synth.get("locked", False)),
+        resync_bars=int(s_resync) if s_resync is not None else None,
+    )
+
+
 def pattern_to_dict(pattern: Pattern) -> dict[str, Any]:
     """Serialize a Pattern into a JSON-compatible dictionary."""
     return {
@@ -75,28 +129,8 @@ def pattern_to_dict(pattern: Pattern) -> dict[str, Any]:
             }
             for lfo in pattern.lfos
         ],
-        "synth": (
-            {
-                "name": pattern.synth.name,
-                "channel": pattern.synth.channel,
-                "root": pattern.synth.root,
-                "scale": list(pattern.synth.scale),
-                "muted": pattern.synth.muted,
-                "locked": pattern.synth.locked,
-                "resync_bars": pattern.synth.resync_bars,
-                "steps": [
-                    {
-                        "notes": list(s.notes),
-                        "velocity": s.velocity,
-                        "probability": s.probability,
-                        "gate_steps": s.gate_steps,
-                    }
-                    for s in pattern.synth.steps
-                ],
-            }
-            if pattern.synth is not None
-            else None
-        ),
+        "synth": _synth_to_dict(pattern.synth),
+        "poly": _synth_to_dict(pattern.poly),
     }
 
 
@@ -152,30 +186,8 @@ def pattern_from_dict(data: dict[str, Any]) -> Pattern:
             )
         )
 
-    synth: SynthTrack | None = None
-    raw_synth = data.get("synth")
-    if isinstance(raw_synth, dict):
-        s_steps = [
-            SynthStep(
-                notes=tuple(max(0, min(127, int(n))) for n in s.get("notes", [])),
-                velocity=max(0, min(127, int(s.get("velocity", 100)))),
-                probability=max(0.0, min(1.0, float(s.get("probability", 1.0)))),
-                gate_steps=max(0.1, min(4.0, float(s.get("gate_steps", 0.45)))),
-            )
-            for s in raw_synth.get("steps", [])
-        ]
-        s_resync = raw_synth.get("resync_bars")
-        raw_scale = raw_synth.get("scale", list(SCALE_PHRYGIAN))
-        synth = SynthTrack(
-            name=str(raw_synth.get("name", "MS-5")),
-            channel=max(0, min(15, int(raw_synth.get("channel", 0)))),
-            steps=s_steps or [SynthStep() for _ in range(16)],
-            root=max(24, min(72, int(raw_synth.get("root", 36)))),
-            scale=tuple(int(i) for i in raw_scale) or SCALE_PHRYGIAN,
-            muted=bool(raw_synth.get("muted", False)),
-            locked=bool(raw_synth.get("locked", False)),
-            resync_bars=int(s_resync) if s_resync is not None else None,
-        )
+    synth = _synth_from_dict(data.get("synth"), default_name="MS-5", default_channel=0)
+    poly = _synth_from_dict(data.get("poly"), default_name="Poly", default_channel=1)
 
     return Pattern(
         name=str(data.get("name", "scene")),
@@ -186,6 +198,7 @@ def pattern_from_dict(data: dict[str, Any]) -> Pattern:
         tracks=tracks,
         lfos=lfos,
         synth=synth,
+        poly=poly,
     )
 
 

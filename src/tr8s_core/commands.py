@@ -204,6 +204,39 @@ class SetAutoFill:
     bars: int
 
 
+@dataclass(frozen=True, slots=True)
+class TogglePolyMute:
+    """Mute or unmute the paraphonic synth track (Poly D on CH 2)."""
+
+
+@dataclass(frozen=True, slots=True)
+class TogglePolyLock:
+    """Lock or unlock the paraphonic synth track against mutations."""
+
+
+@dataclass(frozen=True, slots=True)
+class SetPolyTranspose:
+    """Transpose the paraphonic synth track by a relative semitone offset."""
+
+    semitones: int
+
+
+@dataclass(frozen=True, slots=True)
+class SetPolyLength:
+    """Change the paraphonic synth track's polymetric length (1..64)."""
+
+    length: int
+
+
+@dataclass(frozen=True, slots=True)
+class MutatePoly:
+    """Mutate or regenerate only the paraphonic synth track within its scale."""
+
+    intensity: float = 0.30
+    regenerate: bool = False
+    seed: int | None = None
+
+
 type Command = (
     TogglePlay
     | ToggleCCAutomation
@@ -233,4 +266,9 @@ type Command = (
     | SetSynthScale
     | SetSection
     | SetAutoFill
+    | TogglePolyMute
+    | TogglePolyLock
+    | SetPolyTranspose
+    | SetPolyLength
+    | MutatePoly
 )

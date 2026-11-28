@@ -79,6 +79,11 @@ class MidiOut:
         """Emit a MIDI Stop (0xFC) message."""
         self._port.send(_MSG_STOP)
 
+    def send_sysex(self, data: Sequence[int]) -> None:
+        """Emit a MIDI System Exclusive message (`data` excludes leading 0xF0 and trailing 0xF7)."""
+        payload = tuple(max(0, min(127, int(b))) for b in data)
+        self._port.send(mido.Message("sysex", data=payload))
+
     def send_note_on(self, channel: int, note: int, velocity: int) -> None:
         """Emit a Note On message and track it for safe panic cleanup."""
         clamped_vel = max(0, min(127, velocity))

@@ -7,11 +7,12 @@ from typing import Any
 
 import mido
 
-from tr8s_core.cli import parse_colon_command
+from tr8s_core.cli import build_polyd_channel_sysex, parse_colon_command
 from tr8s_core.clock import ClockEngine
 from tr8s_core.commands import (
     LoadArchetype,
     Mutate,
+    MutatePoly,
     MutateSynth,
     QueueScene,
     ResetArchetype,
@@ -26,6 +27,7 @@ from tr8s_core.commands import (
     ToggleCCAutomation,
     ToggleLock,
     ToggleMute,
+    TogglePolyMute,
     ToggleSynthMute,
     TriggerMacro,
     Undo,
@@ -91,7 +93,7 @@ def _make_engine(
 
 
 def test_engine_dispatches_step_lock_before_note_on_and_ratchets() -> None:
-    pat = build_archetype("02_drexciya", seed=1, synth_channel=None)
+    pat = build_archetype("02_drexciya", seed=1, synth_channel=None, poly_channel=None)
     for tr in pat.tracks.values():
         tr.muted = True
     pat.lfos.clear()
@@ -199,7 +201,7 @@ def test_reset_archetype_restores_clean_pattern_keeping_bpm_and_mutes() -> None:
 
 
 def test_cc_automation_toggle_and_velocity_headroom() -> None:
-    pat = build_archetype("02_drexciya", seed=1, synth_channel=None)
+    pat = build_archetype("02_drexciya", seed=1, synth_channel=None, poly_channel=None)
     for tr in pat.tracks.values():
         tr.muted = True
     pat.tracks[Instrument.HT] = Track(
@@ -265,5 +267,18 @@ def test_break_section_drops_kick_while_keeping_synth() -> None:
 
     bd_notes = [m for m in port.messages if m.type == "note_on" and m.channel == 9 and m.note == 36]
     synth_notes = [m for m in port.messages if m.type == "note_on" and m.channel == 0]
+    poly_notes = [m for m in port.messages if m.type == "note_on" and m.channel == 1]
     assert bd_notes == []
     assert len(synth_notes) == 1
+    assert len(poly_notes) == 3  # 3-voice chord on Poly D (CH 2)
+
+
+def test_polyd_sysex_payload_and_mute_mutate() -> None:
+    payload = build_polyd_channel_sysex(2)
+    assert payload == (0x00, 0x20, 0x32, 0x00, 0x01, 0x0C, 0x00, 0x0E, 0x01, 0x02, 0x02)
+
+    engine, port, _ = _make_engine()
+    engine.submit(MutatePoly(regenerate=True, seed=333))
+    engine.submit(TogglePolyMute())
+    engine.clock.run_blocking(max_ticks=6)
+    assert [m for m in port.messages if m.type == "note_on" and m.channel == 1] == []

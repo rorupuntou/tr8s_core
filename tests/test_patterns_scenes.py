@@ -18,8 +18,8 @@ def test_euclidean_distribution() -> None:
     assert mask[0] is True
 
 
-def test_all_eight_live_set_tracks_build_with_distinct_grooves_and_synth() -> None:
-    assert len(ARCHETYPE_NAMES) == 8
+def test_all_twelve_live_set_tracks_build_with_drums_ms5_and_polyd() -> None:
+    assert len(ARCHETYPE_NAMES) == 12
     signatures: set[tuple[tuple[bool, ...], tuple[bool, ...]]] = set()
     for name in ARCHETYPE_NAMES:
         pat = build_archetype(name, seed=1312)
@@ -27,10 +27,13 @@ def test_all_eight_live_set_tracks_build_with_distinct_grooves_and_synth() -> No
         assert pat.tracks[Instrument.BD].steps[0].active is True
         assert pat.synth is not None
         assert pat.synth.steps[0].active is True
+        assert pat.poly is not None
+        assert pat.poly.steps[0].active is True
+        assert len(pat.poly.steps[0].notes) >= 3
         bd_sig = tuple(s.active for s in pat.tracks[Instrument.BD].steps)
         sd_sig = tuple(s.active for s in pat.tracks[Instrument.SD].steps)
         signatures.add((bd_sig, sd_sig))
-    assert len(signatures) == 8
+    assert len(signatures) == 12
 
 
 def test_mutate_is_groove_safe_and_respects_locked_tracks() -> None:

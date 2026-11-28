@@ -35,7 +35,7 @@ FM_PERC_INSTRUMENTS: tuple[Instrument, ...] = (
     Instrument.RS,
 )
 
-# 8-track continuous club live set (harmonic Camelot-compatible arc, 128 -> 136 -> 130 BPM).
+# 12-track continuous club live set (harmonic Camelot-compatible arc, 124 -> 136 BPM).
 ARCHETYPE_NAMES: tuple[str, ...] = (
     "01_boot",
     "02_drexciya",
@@ -45,6 +45,10 @@ ARCHETYPE_NAMES: tuple[str, ...] = (
     "06_drukqs",
     "07_rupture",
     "08_dissolve",
+    "09_morphology",
+    "10_autechre",
+    "11_idioteque",
+    "12_bogner",
 )
 
 # Groove-safe electro step positions (modulo 16) for subtle kick and snare ghost mutations.
@@ -244,7 +248,7 @@ class SynthTrack:
 
 @dataclass(slots=True)
 class Pattern:
-    """Complete musical state of an 11-track TR-8S pattern + optional external synth."""
+    """Complete musical state of a TR-8S pattern + mono (MS-5) + paraphonic (Poly D) tracks."""
 
     name: str
     seed: int
@@ -254,6 +258,7 @@ class Pattern:
     tracks: dict[Instrument, Track] = field(default_factory=dict)
     lfos: list[LfoSpec] = field(default_factory=list)
     synth: SynthTrack | None = None
+    poly: SynthTrack | None = None
 
     def clone(self) -> Pattern:
         return Pattern(
@@ -265,6 +270,7 @@ class Pattern:
             tracks={inst: tr.clone() for inst, tr in self.tracks.items()},
             lfos=[lfo.clone() for lfo in self.lfos],
             synth=self.synth.clone() if self.synth is not None else None,
+            poly=self.poly.clone() if self.poly is not None else None,
         )
 
 
@@ -570,20 +576,311 @@ def build_synth_for_archetype(name: str, *, channel: int = 0) -> SynthTrack:
             channel=channel,
         )
 
-    # 08_dissolve: C Minor (130 BPM) — deep cinematic closing bassline returning home to C.
+    if key == "08_dissolve":
+        # 08_dissolve: C Minor (130 BPM) — deep cinematic closing bassline returning home to C.
+        return _synth_from_map(
+            32,
+            root=36,  # C2
+            scale=SCALE_MINOR,
+            hits={
+                0: (0, 114, 1.0, 1.35),
+                6: (7, 108, 1.0, 0.85),
+                10: (3, 112, 1.0, 1.15),
+                14: (10, 108, 1.0, 0.85),
+                16: (0, 114, 1.0, 1.35),
+                22: (8, 110, 1.0, 0.90),
+                26: (7, 112, 1.0, 1.15),
+                30: (3, 108, 1.0, 0.90),
+            },
+            channel=channel,
+        )
+
+    if key == "09_morphology":
+        # F Minor (131 BPM): deep sci-fi electro arpeggiated bass.
+        return _synth_from_map(
+            32,
+            root=41,  # F2
+            scale=SCALE_MINOR,
+            hits={
+                0: (0, 114, 1.0, 0.70),
+                2: (7, 104, 1.0, 0.55),
+                3: (0, 102, 1.0, 0.50),
+                6: (3, 110, 1.0, 0.70),
+                10: (10, 112, 1.0, 1.15),
+                12: (7, 106, 1.0, 0.65),
+                16: (0, 114, 1.0, 0.70),
+                18: (12, 108, 1.0, 0.50),
+                22: (8, 112, 1.0, 0.75),
+                26: (7, 110, 1.0, 0.70),
+                30: (3, 108, 1.0, 0.80),
+            },
+            channel=channel,
+        )
+
+    if key == "10_autechre":
+        # G Locrian (128 BPM): 16-step dark bass anchor under polymetric drums.
+        return _synth_from_map(
+            16,
+            root=43,  # G2
+            scale=SCALE_LOCRIAN,
+            hits={
+                0: (0, 116, 1.0, 0.80),
+                3: (1, 108, 1.0, 1.15),
+                6: (6, 112, 1.0, 0.70),
+                10: (3, 110, 1.0, 0.70),
+                12: (-12, 116, 1.0, 0.80),
+                14: (8, 108, 1.0, 0.65),
+            },
+            channel=channel,
+        )
+
+    if key == "11_idioteque":
+        # Eb Minor (136 BPM): hypnotic 4-chord-root bass pulse (Radiohead Idioteque).
+        return _synth_from_map(
+            32,
+            root=39,  # Eb2
+            scale=SCALE_MINOR,
+            hits={
+                0: (0, 114, 1.0, 0.85),
+                4: (0, 104, 1.0, 0.75),
+                8: (7, 112, 1.0, 0.85),
+                12: (5, 108, 1.0, 0.75),
+                16: (3, 114, 1.0, 0.85),
+                20: (3, 104, 1.0, 0.75),
+                24: (10, 112, 1.0, 0.85),
+                28: (7, 110, 1.0, 0.85),
+            },
+            channel=channel,
+        )
+
+    # 12_bogner: A Dorian (124 BPM, 18 steps) — analog-lab minimal bass motif.
     return _synth_from_map(
-        32,
-        root=36,  # C2
-        scale=SCALE_MINOR,
+        18,
+        root=45,  # A2
+        scale=SCALE_DORIAN,
         hits={
-            0: (0, 114, 1.0, 1.35),
-            6: (7, 108, 1.0, 0.85),
-            10: (3, 112, 1.0, 1.15),
-            14: (10, 108, 1.0, 0.85),
-            16: (0, 114, 1.0, 1.35),
-            22: (8, 110, 1.0, 0.90),
-            26: (7, 112, 1.0, 1.15),
-            30: (3, 108, 1.0, 0.90),
+            0: (0, 112, 1.0, 0.65),
+            3: (7, 104, 1.0, 0.60),
+            6: (-12, 116, 1.0, 0.85),
+            9: (2, 106, 1.0, 0.65),
+            12: (9, 108, 1.0, 0.70),
+            15: (3, 104, 1.0, 0.65),
+        },
+        channel=channel,
+    )
+
+
+def _poly_from_map(
+    length: int,
+    root: int,
+    scale: tuple[int, ...],
+    chords: dict[int, tuple[tuple[int, ...], int, float]],
+    *,
+    channel: int = 1,
+    resync_bars: int | None = None,
+) -> SynthTrack:
+    """Build a 2-4 voice paraphonic SynthTrack (Poly D) from `{idx: (offsets, vel, gate)}`."""
+    steps = [SynthStep() for _ in range(length)]
+    for idx, (offsets, vel, gate) in chords.items():
+        if 0 <= idx < length:
+            notes = tuple(max(36, min(84, root + off)) for off in offsets)
+            steps[idx] = SynthStep(notes=notes, velocity=vel, probability=1.0, gate_steps=gate)
+    return SynthTrack(
+        name="Poly",
+        channel=channel,
+        steps=steps,
+        root=root,
+        scale=scale,
+        resync_bars=resync_bars,
+    )
+
+
+def build_poly_for_archetype(name: str, *, channel: int = 1) -> SynthTrack:
+    """Create mid/high-register paraphonic chord stabs & pads for the Behringer Poly D."""
+    key = name.lower()
+
+    if key == "01_boot":
+        # C Phrygian (root C4=60): spacious cold pads & Cm/Db stabs above the MS-5 bass.
+        return _poly_from_map(
+            32,
+            root=60,
+            scale=SCALE_PHRYGIAN,
+            chords={
+                0: ((0, 3, 7), 92, 3.5),  # Cm pad
+                14: ((1, 5, 8), 88, 1.5),  # Db major dark lift
+                16: ((0, 3, 10), 92, 3.5),  # Cm7
+                26: ((0, 1, 7), 90, 2.0),  # Phrygian tension cluster
+            },
+            channel=channel,
+        )
+
+    if key == "02_drexciya":
+        # C Phrygian: crisp electro chord stabs on syncopated offbeats.
+        return _poly_from_map(
+            32,
+            root=60,
+            scale=SCALE_PHRYGIAN,
+            chords={
+                0: ((0, 3, 7), 96, 1.2),
+                6: ((0, 3, 10), 90, 0.75),
+                11: ((1, 5, 8), 94, 1.5),
+                16: ((0, 3, 7), 96, 1.2),
+                22: ((3, 7, 10), 92, 0.75),
+                28: ((1, 5, 10), 94, 1.8),
+            },
+            channel=channel,
+        )
+
+    if key == "03_broken":
+        # G Minor (root G3=55): syncopated Gm9 / F / Eb stabs locking with broken snare.
+        return _poly_from_map(
+            32,
+            root=55,
+            scale=SCALE_MINOR,
+            chords={
+                0: ((0, 3, 10, 14), 94, 2.0),  # Gm9
+                10: ((3, 7, 10), 88, 0.8),
+                14: ((-2, 2, 5), 92, 1.5),  # F major
+                16: ((0, 3, 7), 94, 2.0),
+                24: ((5, 8, 12), 90, 1.2),  # Cm
+                29: ((3, 7, 10), 92, 1.5),
+            },
+            channel=channel,
+        )
+
+    if key == "04_fifteen":
+        # D Minor (root D4=62, 20 steps = 5/4): hypnotic Radiohead 5/4 chord stabs.
+        return _poly_from_map(
+            20,
+            root=62,
+            scale=SCALE_MINOR,
+            chords={
+                0: ((0, 3, 7), 94, 2.5),  # Dm
+                6: ((3, 7, 10), 88, 1.5),  # F
+                10: ((5, 9, 12), 92, 2.5),  # G/Am color
+                15: ((0, 5, 10), 90, 2.0),  # Dm7sus4
+            },
+            channel=channel,
+        )
+
+    if key == "05_testbed":
+        # A Phrygian (root A3=57): cold Client_03 metallic 3-note stabs.
+        return _poly_from_map(
+            32,
+            root=57,
+            scale=SCALE_PHRYGIAN,
+            chords={
+                0: ((0, 7, 12), 96, 1.0),
+                6: ((1, 7, 13), 92, 0.75),  # Bb/A tension
+                12: ((3, 7, 10), 94, 1.2),
+                16: ((0, 3, 7), 96, 1.0),
+                22: ((1, 5, 8), 94, 1.2),
+                28: ((0, 1, 7), 96, 1.5),
+            },
+            channel=channel,
+        )
+
+    if key == "06_drukqs":
+        # E Phrygian (root E4=64): sharp Aphex/braindance stabs with open 4ths/5ths.
+        return _poly_from_map(
+            32,
+            root=64,
+            scale=SCALE_PHRYGIAN,
+            chords={
+                0: ((0, 3, 7), 96, 0.9),
+                5: ((1, 5, 8), 92, 0.7),
+                10: ((0, 7, 10), 94, 1.2),
+                16: ((0, 3, 7), 96, 0.9),
+                21: ((3, 7, 12), 92, 0.7),
+                26: ((1, 7, 10), 94, 1.4),
+            },
+            channel=channel,
+        )
+
+    if key == "07_rupture":
+        # E Locrian (root E3=52): heavy industrial dissonant tritone/b2 stabs.
+        return _poly_from_map(
+            32,
+            root=52,
+            scale=SCALE_LOCRIAN,
+            chords={
+                0: ((0, 6, 12), 100, 2.0),  # tritone power
+                10: ((0, 1, 6), 96, 1.5),
+                16: ((0, 6, 12), 100, 2.0),
+                24: ((1, 6, 10), 98, 2.5),
+            },
+            channel=channel,
+        )
+
+    if key == "08_dissolve":
+        # C Minor (root C4=60): wide cinematic closing pads (Cm9 -> Abmaj7 -> Fm9 -> Gm7).
+        return _poly_from_map(
+            32,
+            root=60,
+            scale=SCALE_MINOR,
+            chords={
+                0: ((0, 3, 10, 14), 90, 6.0),  # Cm9
+                8: ((-4, 0, 3, 7), 88, 6.0),  # Abmaj7
+                16: ((0, 5, 8, 12), 90, 6.0),  # Fm
+                24: ((-5, 2, 5, 10), 88, 6.0),  # Gm7
+            },
+            channel=channel,
+        )
+
+    if key == "09_morphology":
+        # F Minor (root F3=53): floating sci-fi electro chords.
+        return _poly_from_map(
+            32,
+            root=53,
+            scale=SCALE_MINOR,
+            chords={
+                0: ((0, 3, 7, 10), 92, 3.0),
+                10: ((3, 7, 12), 88, 1.5),
+                16: ((0, 5, 10), 92, 3.0),
+                24: ((8, 12, 15), 90, 2.5),
+            },
+            channel=channel,
+        )
+
+    if key == "10_autechre":
+        # G Locrian (root G3=55, 12-step polymetric chords).
+        return _poly_from_map(
+            12,
+            root=55,
+            scale=SCALE_LOCRIAN,
+            chords={
+                0: ((0, 3, 6), 92, 2.0),
+                5: ((1, 6, 10), 88, 1.5),
+                9: ((0, 5, 8), 90, 1.5),
+            },
+            channel=channel,
+            resync_bars=8,
+        )
+
+    if key == "11_idioteque":
+        # Eb Minor (root Eb4=63): the iconic 4-chord cold modular progression.
+        return _poly_from_map(
+            32,
+            root=63,
+            scale=SCALE_MINOR,
+            chords={
+                0: ((0, 3, 7), 94, 5.5),
+                8: ((0, 5, 7), 92, 5.5),
+                16: ((3, 7, 10), 94, 5.5),
+                24: ((-2, 3, 7), 92, 5.5),
+            },
+            channel=channel,
+        )
+
+    # 12_bogner: A Dorian (root A3=57, 18 steps) — minimal laboratory dyads/triads.
+    return _poly_from_map(
+        18,
+        root=57,
+        scale=SCALE_DORIAN,
+        chords={
+            0: ((0, 7, 14), 88, 2.5),
+            6: ((2, 9, 12), 86, 2.0),
+            12: ((3, 7, 10), 88, 2.5),
         },
         channel=channel,
     )
@@ -596,7 +893,7 @@ def mutate_synth_track(
     regenerate: bool = False,
     seed: int = 1312,
 ) -> SynthTrack:
-    """Mutate or regenerate ONLY the external synth track with club-ready pedal/octave motifs."""
+    """Mutate or regenerate ONLY the external mono synth track with club-ready motifs."""
     rng = random.Random(seed)
     out = synth.clone()
     length = len(out.steps)
@@ -604,25 +901,23 @@ def mutate_synth_track(
         return out
 
     if regenerate:
-        # Build a punchy 2-bar call-and-response riff anchored on root pedal + octave + slides.
         out.steps = [SynthStep() for _ in range(length)]
         out.steps[0] = SynthStep(notes=(out.root,), velocity=116, probability=1.0, gate_steps=0.70)
         if length >= 24:
             out.steps[16] = SynthStep(
                 notes=(out.root,), velocity=116, probability=1.0, gate_steps=0.70
             )
-        # Pick a coherent 3-note melodic motif from the scale so the riff sounds intentional.
         motif = [0, rng.choice(out.scale[1:4]), rng.choice(out.scale[3:])]
         riff_slots = [i for i in range(1, length) if (i % 16) in (2, 3, 6, 8, 10, 11, 14)]
         target_hits = max(6, min(len(riff_slots), round(length * rng.uniform(0.32, 0.44))))
         chosen = sorted(rng.sample(riff_slots, k=target_hits))
         for k, pos in enumerate(chosen):
             if pos % 16 == 3 and rng.random() < 0.6:
-                interval = 12  # signature electro octave pop
+                interval = 12
             else:
                 interval = motif[k % len(motif)]
                 if pos >= 24 and rng.random() < 0.5:
-                    interval = rng.choice(out.scale)  # bar-2 turnaround variation
+                    interval = rng.choice(out.scale)
             note = max(28, min(72, out.root + interval))
             gate = 1.15 if (pos % 16 in (6, 8, 11, 24) and rng.random() < 0.45) else 0.65
             out.steps[pos] = SynthStep(
@@ -662,16 +957,66 @@ def mutate_synth_track(
     return out
 
 
+def mutate_poly_track(
+    poly: SynthTrack,
+    *,
+    intensity: float = 0.30,
+    regenerate: bool = False,
+    seed: int = 1312,
+) -> SynthTrack:
+    """Mutate or regenerate ONLY the paraphonic Poly D track within its scale."""
+    rng = random.Random(seed)
+    out = poly.clone()
+    length = len(out.steps)
+    if length == 0:
+        return out
+
+    def _make_voicing() -> tuple[int, ...]:
+        deg = rng.choice(out.scale[:5])
+        third = out.scale[(out.scale.index(deg) + 2) % len(out.scale)]
+        fifth = out.scale[(out.scale.index(deg) + 4) % len(out.scale)]
+        n1 = max(44, min(74, out.root + deg))
+        n2 = max(44, min(78, out.root + third + (12 if third < deg else 0)))
+        n3 = max(48, min(82, out.root + fifth + (12 if fifth < third else 0)))
+        return (n1, n2, n3)
+
+    if regenerate:
+        out.steps = [SynthStep() for _ in range(length)]
+        out.steps[0] = SynthStep(
+            notes=_make_voicing(), velocity=94, probability=1.0, gate_steps=2.5
+        )
+        slots = [i for i in range(4, length) if (i % 16) in (6, 8, 10, 12, 14, 0)]
+        count = max(2, min(len(slots), round(length / 7)))
+        for pos in sorted(rng.sample(slots, k=count)):
+            out.steps[pos] = SynthStep(
+                notes=_make_voicing(),
+                velocity=rng.randint(86, 98),
+                probability=1.0,
+                gate_steps=rng.choice((0.9, 1.5, 2.5, 3.5)),
+            )
+        return out
+
+    active_indices = [i for i, s in enumerate(out.steps) if s.active]
+    if active_indices:
+        idx = rng.choice(active_indices)
+        out.steps[idx].notes = _make_voicing()
+        out.steps[idx].gate_steps = rng.choice((0.8, 1.4, 2.2, 3.0))
+    return out
+
+
 def build_archetype(
     name: str,
     seed: int = 1312,
     *,
     synth_channel: int | None = 0,
+    poly_channel: int | None = 1,
 ) -> Pattern:
-    """Create one of the 8 cohesive live-set club tracks with its MS-5 synth riff."""
+    """Create one of the 12 live-set club tracks with MS-5 (mono) and Poly D (paraphonic)."""
     pat = _build_drum_archetype(name, seed=seed)
     if synth_channel is not None:
         pat.synth = build_synth_for_archetype(pat.name, channel=synth_channel)
+    if poly_channel is not None:
+        pat.poly = build_poly_for_archetype(pat.name, channel=poly_channel)
     return pat
 
 
@@ -1319,6 +1664,280 @@ def _build_drum_archetype(name: str, seed: int = 1312) -> Pattern:
             name="08_dissolve", seed=seed, bpm=130.0, swing=0.52, tracks=tracks, lfos=lfos
         )
 
+    if key == "09_morphology":
+        # Track 9 (131 BPM, F Minor): Morphology deep sci-fi electro with spacious hats.
+        tracks = _empty_tracks(32)
+        _apply_hits(
+            tracks[Instrument.BD],
+            {
+                0: (122, 1.0, 1, False),
+                6: (114, 0.95, 1, False),
+                10: (120, 1.0, 1, False),
+                14: (106, 0.8, 1, False),
+                16: (122, 1.0, 1, False),
+                22: (114, 0.95, 1, False),
+                25: (112, 0.9, 1, False),
+                29: (104, 0.8, 1, False),
+            },
+        )
+        _apply_hits(
+            tracks[Instrument.SD],
+            {
+                4: (116, 1.0, 1, False),
+                12: (118, 1.0, 1, False),
+                20: (116, 1.0, 1, False),
+                28: (120, 1.0, 1, False),
+                30: (72, 0.7, 1, False),
+            },
+        )
+        _apply_hits(
+            tracks[Instrument.RS],
+            {
+                3: (84, 0.85, 1, False),
+                9: (88, 0.85, 1, False),
+                14: (82, 0.8, 1, False),
+                23: (90, 0.85, 1, False),
+                30: (92, 0.9, 1, False),
+            },
+        )
+        _apply_hits(
+            tracks[Instrument.CH],
+            {
+                i: (
+                    88 if i % 4 == 0 else 70,
+                    0.95 if i % 2 == 0 else 0.7,
+                    2 if i in (15, 31) else 1,
+                    False,
+                )
+                for i in range(32)
+                if i not in (4, 14, 20, 30)
+            },
+        )
+        _apply_hits(tracks[Instrument.OH], {14: (96, 0.9, 1, False), 30: (100, 0.9, 1, False)})
+        tracks[Instrument.HT] = _build_polymetric_perc(
+            Instrument.HT,
+            pulses=4,
+            length=12,
+            rotation=1,
+            rng=rng,
+            vel_range=(74, 98),
+            prob=0.85,
+            tune_range=(52, 92),
+            decay_range=(18, 38),
+        )
+        lfos = [
+            LfoSpec(
+                instrument=Instrument.HT,
+                param="tune",
+                waveform="sine",
+                period_steps=32,
+                center=68,
+                depth=18,
+            ),
+        ]
+        return Pattern(
+            name="09_morphology", seed=seed, bpm=131.0, swing=0.52, tracks=tracks, lfos=lfos
+        )
+
+    if key == "10_autechre":
+        # Track 10 (128 BPM, G Locrian): Tri Repetae polymetry (16/14/11/9/7/5) anchored by BD.
+        tracks = _empty_tracks(16)
+        _apply_hits(
+            tracks[Instrument.BD],
+            {0: (124, 1.0, 1, False), 6: (114, 0.95, 1, False), 10: (118, 0.95, 1, False)},
+        )
+        sd_mask = euclidean(3, 14, rotation=4)
+        tracks[Instrument.SD] = Track(
+            instrument=Instrument.SD,
+            steps=[
+                Step(active=True, velocity=116 if i == 4 else 90, probability=0.9) if on else Step()
+                for i, on in enumerate(sd_mask)
+            ],
+            resync_bars=8,
+        )
+        ch_mask = euclidean(7, 11, rotation=0)
+        tracks[Instrument.CH] = Track(
+            instrument=Instrument.CH,
+            steps=[
+                Step(
+                    active=True,
+                    velocity=88 if i % 2 == 0 else 66,
+                    probability=0.9,
+                    ratchet=2 if i == 10 else 1,
+                )
+                if on
+                else Step()
+                for i, on in enumerate(ch_mask)
+            ],
+            resync_bars=8,
+        )
+        tracks[Instrument.MT] = _build_polymetric_perc(
+            Instrument.MT,
+            pulses=4,
+            length=9,
+            rotation=1,
+            rng=rng,
+            vel_range=(78, 104),
+            prob=0.85,
+            tune_range=(40, 82),
+            decay_range=(12, 28),
+            resync_bars=8,
+        )
+        tracks[Instrument.HT] = _build_polymetric_perc(
+            Instrument.HT,
+            pulses=3,
+            length=7,
+            rotation=2,
+            rng=rng,
+            vel_range=(72, 98),
+            prob=0.85,
+            tune_range=(64, 108),
+            decay_range=(10, 24),
+            resync_bars=8,
+        )
+        lfos = [
+            LfoSpec(
+                instrument=Instrument.MT,
+                param="decay",
+                waveform="tri",
+                period_steps=20,
+                center=26,
+                depth=12,
+            ),
+        ]
+        return Pattern(
+            name="10_autechre", seed=seed, bpm=128.0, swing=0.50, tracks=tracks, lfos=lfos
+        )
+
+    if key == "11_idioteque":
+        # Track 11 (136 BPM, Eb Minor): Radiohead Idioteque raw modular pulse + stark clap/snare.
+        tracks = _empty_tracks(32)
+        _apply_hits(
+            tracks[Instrument.BD],
+            {
+                0: (124, 1.0, 1, False),
+                4: (114, 0.9, 1, False),
+                8: (122, 1.0, 1, False),
+                12: (116, 0.9, 1, False),
+                14: (106, 0.8, 1, False),
+                16: (124, 1.0, 1, False),
+                20: (114, 0.9, 1, False),
+                24: (122, 1.0, 1, False),
+                28: (118, 0.95, 1, False),
+                31: (104, 0.75, 1, False),
+            },
+        )
+        _apply_hits(
+            tracks[Instrument.SD],
+            {
+                4: (116, 1.0, 1, False),
+                12: (120, 1.0, 1, False),
+                20: (116, 1.0, 1, False),
+                28: (122, 1.0, 1, False),
+            },
+        )
+        _apply_hits(
+            tracks[Instrument.HC],
+            {
+                4: (108, 1.0, 1, False),
+                12: (112, 1.0, 1, False),
+                20: (108, 1.0, 1, False),
+                26: (92, 0.8, 1, False),
+                28: (114, 1.0, 1, False),
+            },
+        )
+        _apply_hits(
+            tracks[Instrument.CH],
+            {
+                i: (86 if i % 4 == 2 else 66, 0.95 if i % 2 == 0 else 0.7, 1, False)
+                for i in range(32)
+                if i not in (14, 30)
+            },
+        )
+        _apply_hits(tracks[Instrument.OH], {14: (94, 0.9, 1, False), 30: (98, 0.9, 1, False)})
+        _apply_hits(
+            tracks[Instrument.RS],
+            {
+                2: (84, 0.85, 1, False),
+                10: (88, 0.85, 1, False),
+                18: (84, 0.85, 1, False),
+                26: (90, 0.9, 1, False),
+            },
+        )
+        lfos = [
+            LfoSpec(
+                instrument=Instrument.HC,
+                param="decay",
+                waveform="sine",
+                period_steps=32,
+                center=42,
+                depth=14,
+            ),
+        ]
+        return Pattern(
+            name="11_idioteque", seed=seed, bpm=136.0, swing=0.50, tracks=tracks, lfos=lfos
+        )
+
+    if key == "12_bogner":
+        # Track 12 (124 BPM, A Dorian, 18 steps): Ursula Bogner analog-lab minimal pulse.
+        tracks = _empty_tracks(18)
+        _apply_hits(
+            tracks[Instrument.BD],
+            {
+                0: (120, 1.0, 1, False),
+                6: (110, 0.95, 1, False),
+                12: (116, 1.0, 1, False),
+                15: (102, 0.85, 1, False),
+            },
+        )
+        _apply_hits(tracks[Instrument.SD], {9: (112, 1.0, 1, False), 17: (96, 0.85, 1, False)})
+        _apply_hits(
+            tracks[Instrument.CH],
+            {
+                0: (78, 0.9, 1, False),
+                3: (86, 1.0, 1, False),
+                9: (88, 1.0, 1, False),
+                12: (76, 0.85, 1, False),
+                15: (90, 1.0, 1, False),
+            },
+        )
+        _apply_hits(tracks[Instrument.OH], {16: (86, 0.8, 1, False)})
+        tracks[Instrument.MT] = _build_polymetric_perc(
+            Instrument.MT,
+            pulses=5,
+            length=12,
+            rotation=1,
+            rng=rng,
+            vel_range=(78, 102),
+            prob=0.9,
+            tune_range=(42, 90),
+            decay_range=(12, 26),
+            resync_bars=6,
+        )
+        tracks[Instrument.HT] = _build_polymetric_perc(
+            Instrument.HT,
+            pulses=4,
+            length=9,
+            rotation=2,
+            rng=rng,
+            vel_range=(74, 98),
+            prob=0.88,
+            tune_range=(68, 110),
+            decay_range=(10, 22),
+            resync_bars=6,
+        )
+        lfos = [
+            LfoSpec(
+                instrument=Instrument.MT,
+                param="tune",
+                waveform="sine",
+                period_steps=18,
+                center=64,
+                depth=22,
+            ),
+        ]
+        return Pattern(name="12_bogner", seed=seed, bpm=124.0, swing=0.50, tracks=tracks, lfos=lfos)
+
     available = ", ".join(ARCHETYPE_NAMES)
     raise ValueError(f"Unknown archetype {name!r}. Available: {available}")
 
@@ -1433,6 +2052,13 @@ def mutate_pattern(
             intensity=clamped_intensity,
             regenerate=False,
             seed=new_seed,
+        )
+    if mutated.poly is not None and not mutated.poly.locked:
+        mutated.poly = mutate_poly_track(
+            mutated.poly,
+            intensity=clamped_intensity,
+            regenerate=False,
+            seed=new_seed ^ 0x5A5A,
         )
 
     return mutated
