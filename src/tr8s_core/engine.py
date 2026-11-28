@@ -24,6 +24,8 @@ from tr8s_core.commands import (
     SetInstrumentCC,
     SetSwing,
     SetTrackLength,
+    SetVelocityScale,
+    ToggleCCAutomation,
     ToggleLock,
     ToggleMute,
     TogglePlay,
@@ -66,6 +68,8 @@ class EngineSnapshot:
     bpm: float
     swing: float
     density: float
+    velocity_scale: float
+    cc_automation: bool
     playing: bool
     bar: int
     step_in_bar: int
@@ -104,6 +108,8 @@ class SequencerEngine:
         self._undo_stack: list[Pattern] = []
         self._pending_scene: Pattern | None = None
         self._playing = True
+        self._velocity_scale = 0.82
+        self._cc_automation = True
         self._current_bar = 1
         self._step_in_bar = 0
         self._status = f"Ready ({self._pattern.name})"
@@ -160,6 +166,8 @@ class SequencerEngine:
             bpm=self.clock.bpm,
             swing=self._pattern.swing,
             density=self._pattern.density,
+            velocity_scale=self._velocity_scale,
+            cc_automation=self._cc_automation,
             playing=self._playing,
             bar=self._current_bar,
             step_in_bar=self._step_in_bar,
@@ -196,6 +204,15 @@ class SequencerEngine:
             if not self._playing:
                 self._midi_out.panic(send_stop=False)
             self._status = "Playing" if self._playing else "Paused (clock running)"
+
+        elif isinstance(cmd, ToggleCCAutomation):
+            self._cc_automation = not self._cc_automation
+            state = "ON" if self._cc_automation else "OFF (hands-on TR-8S)"
+            self._status = f"CC Automation -> {state}"
+
+        elif isinstance(cmd, SetVelocityScale):
+            self._velocity_scale = max(0.40, min(1.00, float(cmd.scale)))
+            self._status = f"Velocity headroom -> {round(self._velocity_scale * 100)}%"
 
         elif isinstance(cmd, SetBpm):
             new_bpm = self.clock.set_bpm(cmd.bpm)
@@ -372,7 +389,8 @@ class SequencerEngine:
             scene_swapped = True
 
         if self._playing:
-            self._dispatch_lfos(step_index, step_time_ns)
+            if self._cc_automation:
+                self._dispatch_lfos(step_index, step_time_ns)
             self._dispatch_tracks(step_index, step_time_ns, step_duration_ns)
 
         if cmds_handled or is_bar_start or scene_swapped:
@@ -424,32 +442,34 @@ class SequencerEngine:
             note = self._map.note_for(inst)
 
             # Dispatch step-locks with EventPriority.CC right before NOTE_ON.
-            for param_name, cc_val in step.cc_locks.items():
-                try:
-                    cc_num = self._map.cc_for(inst, param_name)
-                except KeyError:
-                    continue
+            if self._cc_automation:
+                for param_name, cc_val in step.cc_locks.items():
+                    try:
+                        cc_num = self._map.cc_for(inst, param_name)
+                    except KeyError:
+                        continue
 
-                def _send_lock(c: int = ch, cc: int = cc_num, v: int = cc_val) -> None:
-                    self._midi_out.send_cc(c, cc, v)
+                    def _send_lock(c: int = ch, cc: int = cc_num, v: int = cc_val) -> None:
+                        self._midi_out.send_cc(c, cc, v)
 
-                self.clock.schedule(hit_base_ns, EventPriority.CC, _send_lock)
+                    self.clock.schedule(hit_base_ns, EventPriority.CC, _send_lock)
 
             ratchet = max(1, min(4, step.ratchet))
             sub_dur_ns = max(4_000_000, step_duration_ns // ratchet)
             gate_ns = min(track.gate_ms * 1_000_000, max(2_000_000, sub_dur_ns - 2_000_000))
+            base_vel = max(16, min(127, round(step.velocity * self._velocity_scale)))
 
             for r in range(ratchet):
                 on_ns = hit_base_ns + (r * sub_dur_ns)
                 off_ns = on_ns + gate_ns
                 # Subtle velocity decay on rapid ratchet repeats for electro groove.
-                vel = max(24, round(step.velocity * (1.0 - 0.14 * r)))
+                vel = max(16, round(base_vel * (1.0 - 0.14 * r)))
                 self._schedule_note(ch, note, vel, on_ns, off_ns)
 
             if step.flam and ratchet == 1:
                 flam_on = hit_base_ns + min(FLAM_OFFSET_NS, step_duration_ns // 3)
                 flam_off = flam_on + max(2_000_000, gate_ns // 2)
-                flam_vel = max(24, round(step.velocity * 0.58))
+                flam_vel = max(16, round(base_vel * 0.58))
                 self._schedule_note(ch, note, flam_vel, flam_on, flam_off)
 
     def _schedule_note(

@@ -17,6 +17,8 @@ from tr8s_core.commands import (
     SaveScene,
     SetBpm,
     SetTrackLength,
+    SetVelocityScale,
+    ToggleCCAutomation,
     ToggleLock,
     ToggleMute,
     TriggerMacro,
@@ -182,3 +184,24 @@ def test_reset_archetype_restores_clean_pattern_keeping_bpm_and_mutes() -> None:
     assert engine.pattern.seed == 1312
     assert engine.pattern.bpm == 138.0
     assert engine.pattern.tracks[Instrument.CH].muted is True
+
+
+def test_cc_automation_toggle_and_velocity_headroom() -> None:
+    pat = build_archetype("drexciya", seed=1)
+    for tr in pat.tracks.values():
+        tr.muted = True
+    pat.tracks[Instrument.HT] = Track(
+        instrument=Instrument.HT,
+        steps=[Step(active=True, velocity=100, cc_locks={"ctrl": 60}), Step()],
+        muted=False,
+    )
+    engine, port, _ = _make_engine(pattern=pat)
+    engine.submit(ToggleCCAutomation())
+    engine.submit(SetVelocityScale(0.75))
+    engine.clock.run_blocking(max_ticks=6)
+
+    ccs = [m for m in port.messages if m.type == "control_change"]
+    note_ons = [m for m in port.messages if m.type == "note_on"]
+    assert ccs == []
+    assert len(note_ons) == 1
+    assert note_ons[0].velocity == 75

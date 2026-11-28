@@ -31,6 +31,8 @@ from tr8s_core.commands import (
     SetInstrumentCC,
     SetSwing,
     SetTrackLength,
+    SetVelocityScale,
+    ToggleCCAutomation,
     ToggleLock,
     ToggleMute,
     TogglePlay,
@@ -101,6 +103,13 @@ def parse_colon_command(
             if val > 1.0:
                 val = val / 100.0
             return SetDensity(val), None, False
+        if verb == "vel" and len(args) == 1:
+            val = float(args[0])
+            if val > 1.0:
+                val = val / 100.0
+            return SetVelocityScale(val), None, False
+        if verb == "ccauto":
+            return ToggleCCAutomation(), None, False
         if verb == "mute" and len(args) == 1:
             return ToggleMute(Instrument(args[0].upper())), None, False
         if verb == "lock" and len(args) == 1:
@@ -155,12 +164,18 @@ def render_dashboard(
     state_tag = (
         f"{_ANSI_GREEN}PLAY{_ANSI_RESET}" if snap.playing else f"{_ANSI_YELLOW}PAUSE{_ANSI_RESET}"
     )
+    cc_tag = (
+        f"{_ANSI_GREEN}CC:ON{_ANSI_RESET}"
+        if snap.cc_automation
+        else f"{_ANSI_YELLOW}CC:OFF{_ANSI_RESET}"
+    )
     pending_str = f" -> {snap.pending_scene} (next bar)" if snap.pending_scene else ""
 
     lines: list[str] = [
-        f"{_ANSI_BOLD}{_ANSI_CYAN}tr8s_core{_ANSI_RESET} | {state_tag} | "
+        f"{_ANSI_BOLD}{_ANSI_CYAN}tr8s_core{_ANSI_RESET} | {state_tag} | {cc_tag} | "
         f"BPM {_ANSI_BOLD}{snap.bpm:5.1f}{_ANSI_RESET} | "
-        f"SWG {snap.swing:.2f} | DEN {round(snap.density * 100):3d}% | "
+        f"VEL {round(snap.velocity_scale * 100):3d}% | "
+        f"DEN {round(snap.density * 100):3d}% | "
         f"BAR {snap.bar:03d} | JIT {snap.max_jitter_ms:.2f}ms",
         f"{_ANSI_DIM}Port: {port_name} (CH {channel_1based}) | "
         f"Pattern: {snap.pattern_name}{pending_str} | "
@@ -191,7 +206,7 @@ def render_dashboard(
         [
             "-" * 78,
             f"{_ANSI_DIM}[1-9,0,'] Mute  [Space] Play/Pause  "
-            f"[-/+] BPM ±1  [,/.] Density ±10%{_ANSI_RESET}",
+            f"[-/+] BPM ±1  [,/.] Density ±10%  [c] CC Auto{_ANSI_RESET}",
             f"{_ANSI_DIM}[m/M] Mutate  [z] Undo  [x] Reset  [a/A] Scene  "
             f"[g/h] Scatter  [f] FM  [k] Kick  [s] Save  [:] Cmd  [q] Quit{_ANSI_RESET}",
         ]
@@ -440,6 +455,8 @@ def _cmd_run(args: argparse.Namespace) -> int:
                     engine.submit(ToggleMute(KEY_TO_INSTRUMENT[ch]))
                 elif ch == " ":
                     engine.submit(TogglePlay())
+                elif ch == "c":
+                    engine.submit(ToggleCCAutomation())
                 elif ch == "-":
                     engine.submit(AdjustBpm(-1.0))
                 elif ch == "+":

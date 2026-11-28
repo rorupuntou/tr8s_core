@@ -18,6 +18,18 @@ class TogglePlay:
 
 
 @dataclass(frozen=True, slots=True)
+class ToggleCCAutomation:
+    """Enable or disable automatic LFO and step-lock CC transmission."""
+
+
+@dataclass(frozen=True, slots=True)
+class SetVelocityScale:
+    """Set global velocity headroom multiplier (0.40..1.00)."""
+
+    scale: float
+
+
+@dataclass(frozen=True, slots=True)
 class SetBpm:
     """Set master tempo in BPM."""
 
@@ -140,6 +152,8 @@ class QueueScene:
 
 type Command = (
     TogglePlay
+    | ToggleCCAutomation
+    | SetVelocityScale
     | SetBpm
     | AdjustBpm
     | SetSwing

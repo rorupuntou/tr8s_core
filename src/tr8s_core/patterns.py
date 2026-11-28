@@ -365,7 +365,7 @@ def build_archetype(name: str, seed: int = 1312) -> Pattern:
                 27: (116, 0.9, 1, False),
                 29: (104, 0.75, 1, False),
             },
-            cc_locks={0: {"decay": 82}, 16: {"decay": 86}},
+            cc_locks={0: {"decay": 56}, 16: {"decay": 60}},
         )
         _apply_hits(
             tracks[Instrument.SD],
@@ -415,7 +415,7 @@ def build_archetype(name: str, seed: int = 1312) -> Pattern:
             rng=rng,
             vel_range=(76, 102),
             prob=0.75,
-            ctrl_range=(48, 96),
+            ctrl_range=(32, 74),
             decay_range=(22, 44),
         )
         lfos = [
@@ -424,8 +424,8 @@ def build_archetype(name: str, seed: int = 1312) -> Pattern:
                 param="ctrl",
                 waveform="sine",
                 period_steps=32,
-                center=64,
-                depth=28,
+                center=52,
+                depth=20,
             ),
             LfoSpec(
                 instrument=Instrument.CH,
@@ -599,7 +599,7 @@ def build_archetype(name: str, seed: int = 1312) -> Pattern:
             rng=rng,
             vel_range=(84, 110),
             prob=0.8,
-            ctrl_range=(48, 114),
+            ctrl_range=(34, 76),
         )
         lfos = [
             LfoSpec(
@@ -607,8 +607,8 @@ def build_archetype(name: str, seed: int = 1312) -> Pattern:
                 param="ctrl",
                 waveform="saw",
                 period_steps=16,
-                center=70,
-                depth=38,
+                center=54,
+                depth=22,
             ),
             LfoSpec(
                 instrument=Instrument.LT,
@@ -690,7 +690,7 @@ def build_archetype(name: str, seed: int = 1312) -> Pattern:
             vel_range=(82, 112),
             prob=0.8,
             tune_range=(36, 78),
-            ctrl_range=(55, 116),
+            ctrl_range=(34, 76),
             decay_range=(18, 42),
         )
         lfos = [
@@ -699,8 +699,8 @@ def build_archetype(name: str, seed: int = 1312) -> Pattern:
                 param="ctrl",
                 waveform="saw",
                 period_steps=24,
-                center=76,
-                depth=34,
+                center=54,
+                depth=22,
             ),
         ]
         return Pattern(name="cirkel", seed=seed, bpm=134.0, swing=0.52, tracks=tracks, lfos=lfos)
@@ -757,7 +757,7 @@ def build_archetype(name: str, seed: int = 1312) -> Pattern:
             prob=0.85,
             tune_range=(58, 108),
             decay_range=(14, 28),
-            ctrl_range=(60, 118),
+            ctrl_range=(36, 78),
         )
         tracks[Instrument.MT] = _build_polymetric_perc(
             Instrument.MT,
@@ -769,7 +769,7 @@ def build_archetype(name: str, seed: int = 1312) -> Pattern:
             prob=0.8,
             tune_range=(40, 82),
             decay_range=(14, 26),
-            ctrl_range=(56, 112),
+            ctrl_range=(32, 74),
         )
         lfos = [
             LfoSpec(
@@ -777,8 +777,8 @@ def build_archetype(name: str, seed: int = 1312) -> Pattern:
                 param="ctrl",
                 waveform="tri",
                 period_steps=24,
-                center=78,
-                depth=36,
+                center=56,
+                depth=22,
             ),
             LfoSpec(
                 instrument=Instrument.MT,
@@ -925,7 +925,7 @@ def build_archetype(name: str, seed: int = 1312) -> Pattern:
             prob=0.85,
             tune_range=(38, 76),
             decay_range=(28, 58),
-            ctrl_range=(44, 106),
+            ctrl_range=(32, 74),
         )
         tracks[Instrument.HT] = _build_polymetric_perc(
             Instrument.HT,
@@ -937,7 +937,7 @@ def build_archetype(name: str, seed: int = 1312) -> Pattern:
             prob=0.8,
             tune_range=(54, 98),
             decay_range=(22, 46),
-            ctrl_range=(48, 112),
+            ctrl_range=(34, 76),
         )
         lfos = [
             LfoSpec(
@@ -946,15 +946,15 @@ def build_archetype(name: str, seed: int = 1312) -> Pattern:
                 waveform="sine",
                 period_steps=32,
                 center=44,
-                depth=24,
+                depth=20,
             ),
             LfoSpec(
                 instrument=Instrument.HT,
                 param="ctrl",
                 waveform="sine",
                 period_steps=32,
-                center=68,
-                depth=34,
+                center=54,
+                depth=20,
             ),
         ]
         return Pattern(name="abyss", seed=seed, bpm=130.0, swing=0.53, tracks=tracks, lfos=lfos)
@@ -1044,8 +1044,9 @@ def mutate_pattern(
                     step.velocity = max(64, min(118, step.velocity + rng.randint(-10, 10)))
                 for cc_key in ("tune", "ctrl", "decay"):
                     if cc_key in step.cc_locks and rng.random() < clamped_intensity * 0.8:
+                        hi = 82 if cc_key == "ctrl" else 112
                         step.cc_locks[cc_key] = _nudge_cc(
-                            step.cc_locks[cc_key], rng.randint(-14, 14)
+                            step.cc_locks[cc_key], rng.randint(-14, 14), hi=hi
                         )
 
         elif inst in (Instrument.CH, Instrument.OH):
