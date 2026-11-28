@@ -16,3 +16,6 @@ wheels/
 
 # Local session notes
 handoff_*.md
+
+# Recorded WAV jams
+recordings/

@@ -55,6 +55,7 @@ from tr8s_core.commands import (
 from tr8s_core.engine import EngineSnapshot, SequencerEngine
 from tr8s_core.midi_out import MidiOut, list_output_ports
 from tr8s_core.patterns import ARCHETYPE_NAMES, INSTRUMENT_ORDER, build_archetype
+from tr8s_core.recorder import DEFAULT_RECORDINGS_DIR, AudioRecorder
 from tr8s_core.scenes import DEFAULT_SCENES_DIR, list_scenes
 from tr8s_core.tr8s_map import DEFAULT_PORT_HINT, Instrument, load_tr8s_map
 
@@ -195,6 +196,7 @@ def render_dashboard(
     command_mode: bool,
     command_buf: str,
     local_notice: str | None,
+    is_recording: bool = False,
 ) -> str:
     """Render the event-driven ANSI terminal dashboard."""
     state_tag = (
@@ -205,14 +207,15 @@ def render_dashboard(
         if snap.cc_automation
         else f"{_ANSI_YELLOW}CC:OFF{_ANSI_RESET}"
     )
+    rec_tag = f" | {_ANSI_BOLD}{_ANSI_RED}● REC{_ANSI_RESET}" if is_recording else ""
     sec_pending = f"->{snap.pending_section.upper()}" if snap.pending_section else ""
     sec_tag = f"{_ANSI_BOLD}{_ANSI_YELLOW}SEC:{snap.section.upper()}{sec_pending}{_ANSI_RESET}"
     fill_tag = f"FILL:{snap.auto_fill_bars}B" if snap.auto_fill_bars > 0 else "FILL:OFF"
     pending_str = f" -> {snap.pending_scene} (next bar)" if snap.pending_scene else ""
 
     lines: list[str] = [
-        f"{_ANSI_BOLD}{_ANSI_CYAN}tr8s_core{_ANSI_RESET} | {state_tag} | {sec_tag} | {cc_tag} | "
-        f"BPM {_ANSI_BOLD}{snap.bpm:5.1f}{_ANSI_RESET} | "
+        f"{_ANSI_BOLD}{_ANSI_CYAN}tr8s_core{_ANSI_RESET} | {state_tag}{rec_tag} | "
+        f"{sec_tag} | {cc_tag} | BPM {_ANSI_BOLD}{snap.bpm:5.1f}{_ANSI_RESET} | "
         f"BAR {snap.bar:03d} | {fill_tag}",
         f"{_ANSI_DIM}Track: {snap.pattern_name}{pending_str} | "
         f"VEL {round(snap.velocity_scale * 100)}% | DEN {round(snap.density * 100)}% | "
@@ -259,7 +262,7 @@ def render_dashboard(
             f"{_ANSI_DIM}[w] Intro  [e] Groove  [t] Peak  [y] Break  |  "
             f"[a/A] Track (12)  [n/N] MS-5  [p/P] Poly{_ANSI_RESET}",
             f"{_ANSI_DIM}[m/M] All  [o/O] Oct  [z] Undo  [x] Reset  "
-            f"[g/h] Scatter  [k] Kick  [s] Save  [:] Cmd  [Ctrl+C] Quit{_ANSI_RESET}",
+            f"[R] Rec  [g/h] Scatter  [k] Kick  [s] Save  [:] Cmd  [Ctrl+C] Quit{_ANSI_RESET}",
         ]
     )
 
@@ -618,6 +621,8 @@ def _cmd_run(args: argparse.Namespace) -> int:
     )
 
     arch_idx = ARCHETYPE_NAMES.index(pattern.name) if pattern.name in ARCHETYPE_NAMES else 0
+    recorder = AudioRecorder(source_hint="TR-8S")
+    recordings_dir = DEFAULT_RECORDINGS_DIR
     command_mode = False
     command_buf = ""
     local_notice: str | None = None
@@ -656,6 +661,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
                             command_mode=command_mode,
                             command_buf=command_buf,
                             local_notice=local_notice,
+                            is_recording=recorder.is_recording,
                         )
                         sys.stdout.write(frame)
                         sys.stdout.flush()
@@ -677,6 +683,18 @@ def _cmd_run(args: argparse.Namespace) -> int:
 
                 if command_mode:
                     if ch in ("\r", "\n"):
+                        if command_buf.strip().lower() in ("rec", "record"):
+                            command_mode = False
+                            command_buf = ""
+                            try:
+                                local_notice = recorder.toggle(
+                                    output_dir=recordings_dir,
+                                    prefix=engine.pattern.name,
+                                )
+                            except (RuntimeError, LookupError, OSError) as exc:
+                                local_notice = f"REC error: {exc}"
+                            dirty.set()
+                            continue
                         cmd, info, quit_now = parse_colon_command(
                             command_buf, scenes_dir=scenes_dir
                         )
@@ -769,10 +787,26 @@ def _cmd_run(args: argparse.Namespace) -> int:
                     engine.submit(TriggerMacro("drop_kick"))
                 elif ch == "r":
                     engine.submit(TriggerMacro("reset_fx"))
+                elif ch == "R":
+                    try:
+                        local_notice = recorder.toggle(
+                            output_dir=recordings_dir,
+                            prefix=engine.pattern.name,
+                        )
+                    except (RuntimeError, LookupError, OSError) as exc:
+                        local_notice = f"REC error: {exc}"
+                    dirty.set()
                 elif ch == "s":
                     stamp = datetime.now().strftime("jam_%H%M%S")
                     engine.submit(SaveScene(stamp))
         finally:
+            rec_summary: str | None = None
+            if recorder.is_recording:
+                rec_path, rec_size = recorder.stop()
+                if rec_path is not None:
+                    rec_summary = (
+                        f"Saved recording -> {rec_path} ({rec_size / (1024 * 1024):.2f} MB)"
+                    )
             engine.stop()
             if old_termios is not None:
                 termios.tcsetattr(stdin_fd, termios.TCSADRAIN, old_termios)
@@ -781,6 +815,8 @@ def _cmd_run(args: argparse.Namespace) -> int:
             signal.signal(signal.SIGINT, prev_sigint)
             signal.signal(signal.SIGTERM, prev_sigterm)
 
+    if rec_summary is not None:
+        print(rec_summary)
     stats = engine.clock.stats
     print(
         f"tr8s-core stopped | ticks={stats.ticks_sent} | steps={stats.steps_dispatched} "
