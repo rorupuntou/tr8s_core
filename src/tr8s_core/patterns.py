@@ -35,12 +35,12 @@ FM_PERC_INSTRUMENTS: tuple[Instrument, ...] = (
 ARCHETYPE_NAMES: tuple[str, ...] = (
     "drexciya",
     "broken",
-    "halftime",
-    "acidrive",
-    "cirkel",
-    "client",
-    "interceptor",
-    "abyss",
+    "morphology",
+    "drukqs",
+    "autechre",
+    "fifteen",
+    "grips",
+    "bogner",
 )
 
 # Groove-safe electro step positions (modulo 16) for subtle kick and snare ghost mutations.
@@ -350,93 +350,102 @@ def build_archetype(name: str, seed: int = 1312) -> Pattern:
         ]
         return Pattern(name="drexciya", seed=seed, bpm=134.0, swing=0.53, tracks=tracks, lfos=lfos)
 
-    if key == "halftime":
-        # Dystopian half-time (136 BPM, 32 steps): heavy beat-3 snare + dark 16th sub-groove.
+    if key == "morphology":
+        # Morphology / Client_03 deep sci-fi electro (131 BPM, 32 steps): spacious & surgical.
         tracks = _empty_tracks(32)
         _apply_hits(
             tracks[Instrument.BD],
             {
-                0: (127, 1.0, 1, False),
-                3: (112, 0.9, 1, False),
-                11: (108, 0.8, 1, False),
-                14: (118, 0.95, 1, False),
-                16: (127, 1.0, 1, False),
-                19: (110, 0.85, 1, False),
-                27: (116, 0.9, 1, False),
-                29: (104, 0.75, 1, False),
+                0: (122, 1.0, 1, False),
+                6: (114, 0.95, 1, False),
+                10: (120, 1.0, 1, False),
+                16: (122, 1.0, 1, False),
+                22: (114, 0.95, 1, False),
+                26: (120, 1.0, 1, False),
+                29: (102, 0.75, 1, False),
             },
-            cc_locks={0: {"decay": 56}, 16: {"decay": 60}},
         )
         _apply_hits(
             tracks[Instrument.SD],
             {
-                8: (127, 1.0, 1, True),
-                14: (58, 0.55, 1, False),
-                15: (64, 0.6, 1, False),
-                24: (127, 1.0, 1, False),
-                30: (68, 0.7, 2, False),
+                4: (116, 1.0, 1, False),
+                12: (118, 1.0, 1, False),
+                20: (116, 1.0, 1, False),
+                28: (120, 1.0, 1, False),
             },
         )
         _apply_hits(
-            tracks[Instrument.HC],
-            {8: (114, 1.0, 1, False), 24: (118, 1.0, 1, True)},
+            tracks[Instrument.RS],
+            {
+                3: (84, 0.8, 1, False),
+                9: (88, 0.85, 1, False),
+                14: (82, 0.75, 1, False),
+                23: (90, 0.85, 1, False),
+                30: (92, 0.9, 1, False),
+            },
         )
-        # Continuous dark 16th hi-hats with rolling pressure before beat 3 (6-7, 22-23).
+        # Deliberate negative space in CH (no flat 16/16 wall).
         _apply_hits(
             tracks[Instrument.CH],
             {
-                i: (
-                    86 if i % 4 == 0 else (72 if i % 2 == 0 else 58),
-                    0.95 if i % 2 == 0 else 0.7,
-                    2 if i in (7, 23, 31) else 1,
-                    False,
-                )
-                for i in range(32)
-                if i not in (10, 26)
+                0: (88, 1.0, 1, False),
+                2: (72, 0.9, 1, False),
+                6: (80, 0.9, 1, False),
+                8: (90, 1.0, 1, False),
+                10: (74, 0.85, 1, False),
+                15: (70, 0.75, 2, False),
+                16: (88, 1.0, 1, False),
+                18: (74, 0.9, 1, False),
+                22: (82, 0.9, 1, False),
+                24: (90, 1.0, 1, False),
+                26: (76, 0.85, 1, False),
+                31: (78, 0.8, 2, False),
             },
         )
-        _apply_hits(tracks[Instrument.OH], {10: (94, 0.8, 1, False), 26: (100, 0.9, 1, False)})
-        tracks[Instrument.LT] = _build_polymetric_perc(
-            Instrument.LT,
+        _apply_hits(tracks[Instrument.OH], {14: (96, 0.85, 1, False), 30: (100, 0.9, 1, False)})
+        tracks[Instrument.HT] = _build_polymetric_perc(
+            Instrument.HT,
             pulses=4,
             length=12,
-            rotation=2,
+            rotation=1,
             rng=rng,
-            vel_range=(90, 114),
-            prob=0.8,
-            tune_range=(24, 46),
-            decay_range=(42, 72),
+            vel_range=(74, 98),
+            prob=0.85,
+            tune_range=(52, 92),
+            decay_range=(18, 38),
         )
         tracks[Instrument.MT] = _build_polymetric_perc(
             Instrument.MT,
-            pulses=3,
-            length=9,
-            rotation=1,
+            pulses=5,
+            length=15,
+            rotation=3,
             rng=rng,
             vel_range=(76, 102),
-            prob=0.75,
-            ctrl_range=(32, 74),
-            decay_range=(22, 44),
+            prob=0.8,
+            tune_range=(36, 70),
+            decay_range=(22, 46),
         )
         lfos = [
             LfoSpec(
-                instrument=Instrument.MT,
-                param="ctrl",
+                instrument=Instrument.HT,
+                param="tune",
                 waveform="sine",
                 period_steps=32,
-                center=52,
-                depth=20,
+                center=68,
+                depth=18,
             ),
             LfoSpec(
                 instrument=Instrument.CH,
                 param="decay",
                 waveform="tri",
-                period_steps=16,
-                center=32,
-                depth=12,
+                period_steps=32,
+                center=38,
+                depth=14,
             ),
         ]
-        return Pattern(name="halftime", seed=seed, bpm=136.0, swing=0.53, tracks=tracks, lfos=lfos)
+        return Pattern(
+            name="morphology", seed=seed, bpm=131.0, swing=0.52, tracks=tracks, lfos=lfos
+        )
 
     if key == "broken":
         # UK Broken Electro / IDM (133 BPM, 32 steps): displaced snares + 6-step RC.
@@ -519,122 +528,294 @@ def build_archetype(name: str, seed: int = 1312) -> Pattern:
         ]
         return Pattern(name="broken", seed=seed, bpm=133.0, swing=0.53, tracks=tracks, lfos=lfos)
 
-    if key == "acidrive":
-        # Polished Electro-Acid Club (138 BPM, 32 steps): steady CH traction + Bar 2 OH lift.
+    if key == "drukqs":
+        # Aphex Twin / Bogdan Raczynski braindance (138 BPM, 32 steps): intricate 3x/4x ratchets.
         tracks = _empty_tracks(32)
         _apply_hits(
             tracks[Instrument.BD],
             {
-                0: (126, 1.0, 1, False),
-                3: (110, 0.85, 1, False),
-                6: (118, 0.95, 1, False),
-                10: (124, 1.0, 1, False),
-                14: (112, 0.85, 1, False),
-                16: (127, 1.0, 1, False),
-                19: (112, 0.85, 1, False),
-                22: (120, 0.95, 1, False),
-                24: (124, 1.0, 1, False),
-                26: (122, 1.0, 1, False),
-                30: (114, 0.9, 1, False),
+                0: (124, 1.0, 1, False),
+                2: (94, 0.8, 1, False),
+                5: (112, 0.9, 1, False),
+                10: (120, 1.0, 1, False),
+                13: (98, 0.75, 1, False),
+                16: (124, 1.0, 1, False),
+                19: (108, 0.9, 1, False),
+                21: (92, 0.75, 1, False),
+                26: (120, 1.0, 1, False),
+                29: (104, 0.85, 2, False),
+            },
+        )
+        # Extreme snare dynamics: sharp hits mixed with rapid drill'n'bass 3x/4x ghost rolls.
+        _apply_hits(
+            tracks[Instrument.SD],
+            {
+                4: (118, 1.0, 1, False),
+                7: (60, 0.85, 3, False),
+                12: (120, 1.0, 1, False),
+                14: (54, 0.8, 2, False),
+                15: (76, 0.9, 4, False),
+                20: (118, 1.0, 1, False),
+                23: (62, 0.85, 3, False),
+                27: (112, 0.95, 1, False),
+                30: (68, 0.85, 3, False),
+                31: (88, 0.9, 4, False),
+            },
+        )
+        # Stuttered CH bursts with abrupt silences.
+        _apply_hits(
+            tracks[Instrument.CH],
+            {
+                0: (90, 1.0, 1, False),
+                1: (62, 0.8, 2, False),
+                3: (76, 0.85, 1, False),
+                6: (86, 0.95, 2, False),
+                9: (68, 0.8, 3, False),
+                11: (84, 0.9, 1, False),
+                16: (92, 1.0, 1, False),
+                18: (70, 0.85, 2, False),
+                22: (88, 0.9, 3, False),
+                25: (66, 0.8, 1, False),
+                28: (90, 0.95, 2, False),
+            },
+        )
+        _apply_hits(tracks[Instrument.OH], {10: (92, 0.8, 1, False), 26: (96, 0.85, 1, False)})
+        tracks[Instrument.HT] = _build_polymetric_perc(
+            Instrument.HT,
+            pulses=5,
+            length=13,
+            rotation=1,
+            rng=rng,
+            vel_range=(68, 102),
+            prob=0.8,
+            tune_range=(62, 114),
+            decay_range=(10, 22),
+        )
+        tracks[Instrument.MT] = _build_polymetric_perc(
+            Instrument.MT,
+            pulses=4,
+            length=11,
+            rotation=2,
+            rng=rng,
+            vel_range=(70, 104),
+            prob=0.75,
+            tune_range=(40, 88),
+            decay_range=(12, 26),
+        )
+        lfos = [
+            LfoSpec(
+                instrument=Instrument.HT,
+                param="tune",
+                waveform="sh",
+                period_steps=4,
+                center=78,
+                depth=28,
+            ),
+        ]
+        return Pattern(name="drukqs", seed=seed, bpm=138.0, swing=0.51, tracks=tracks, lfos=lfos)
+
+    if key == "autechre":
+        # Autechre Tri Repetae / LP5 (128 BPM): true prime/odd polymetry (15/13/11/9/7/5).
+        tracks = _empty_tracks(16)
+        bd_mask = euclidean(5, 15, rotation=0)
+        tracks[Instrument.BD] = Track(
+            instrument=Instrument.BD,
+            steps=[
+                Step(active=True, velocity=122 if i == 0 else 108, probability=0.95)
+                if on
+                else Step()
+                for i, on in enumerate(bd_mask)
+            ],
+            resync_bars=8,
+        )
+        sd_mask = euclidean(3, 13, rotation=4)
+        tracks[Instrument.SD] = Track(
+            instrument=Instrument.SD,
+            steps=[
+                Step(
+                    active=True,
+                    velocity=116 if i == 4 else 88,
+                    probability=0.9,
+                    ratchet=2 if i == 12 else 1,
+                )
+                if on
+                else Step()
+                for i, on in enumerate(sd_mask)
+            ],
+            resync_bars=8,
+        )
+        ch_mask = euclidean(7, 11, rotation=0)
+        tracks[Instrument.CH] = Track(
+            instrument=Instrument.CH,
+            steps=[
+                Step(
+                    active=True,
+                    velocity=88 if i % 2 == 0 else 64,
+                    probability=0.88,
+                    ratchet=2 if i in (5, 10) else 1,
+                )
+                if on
+                else Step()
+                for i, on in enumerate(ch_mask)
+            ],
+            resync_bars=8,
+        )
+        tracks[Instrument.OH] = Track(
+            instrument=Instrument.OH,
+            steps=[
+                Step(active=True, velocity=92, probability=0.8) if i in (6, 12) else Step()
+                for i in range(13)
+            ],
+            resync_bars=8,
+        )
+        tracks[Instrument.MT] = _build_polymetric_perc(
+            Instrument.MT,
+            pulses=4,
+            length=9,
+            rotation=1,
+            rng=rng,
+            vel_range=(78, 106),
+            prob=0.85,
+            tune_range=(40, 82),
+            decay_range=(12, 28),
+            resync_bars=8,
+        )
+        tracks[Instrument.HT] = _build_polymetric_perc(
+            Instrument.HT,
+            pulses=3,
+            length=7,
+            rotation=2,
+            rng=rng,
+            vel_range=(72, 100),
+            prob=0.85,
+            tune_range=(64, 110),
+            decay_range=(10, 24),
+            resync_bars=8,
+        )
+        tracks[Instrument.RS] = _build_polymetric_perc(
+            Instrument.RS,
+            pulses=2,
+            length=5,
+            rotation=1,
+            rng=rng,
+            vel_range=(76, 98),
+            prob=0.8,
+            tune_range=(50, 90),
+            resync_bars=8,
+        )
+        lfos = [
+            LfoSpec(
+                instrument=Instrument.MT,
+                param="decay",
+                waveform="tri",
+                period_steps=20,
+                center=26,
+                depth=12,
+            ),
+            LfoSpec(
+                instrument=Instrument.HT,
+                param="tune",
+                waveform="saw",
+                period_steps=14,
+                center=74,
+                depth=24,
+            ),
+        ]
+        return Pattern(name="autechre", seed=seed, bpm=128.0, swing=0.50, tracks=tracks, lfos=lfos)
+
+    if key == "fifteen":
+        # Radiohead (15 Step / Idioteque) true 5/4 meter (20 steps = 5 quarter notes).
+        tracks = _empty_tracks(20)
+        _apply_hits(
+            tracks[Instrument.BD],
+            {
+                0: (124, 1.0, 1, False),
+                3: (108, 0.9, 1, False),
+                8: (120, 1.0, 1, False),
+                12: (116, 0.95, 1, False),
+                16: (114, 0.9, 1, False),
             },
         )
         _apply_hits(
             tracks[Instrument.SD],
             {
-                4: (120, 1.0, 1, False),
-                12: (122, 1.0, 1, False),
-                20: (120, 1.0, 1, False),
-                28: (124, 1.0, 1, False),
+                4: (118, 1.0, 1, False),
+                10: (112, 0.95, 1, False),
+                15: (120, 1.0, 1, False),
+                19: (78, 0.75, 2, False),
             },
         )
         _apply_hits(
             tracks[Instrument.HC],
-            {
-                4: (96, 0.85, 1, False),
-                12: (106, 1.0, 1, False),
-                20: (112, 1.0, 1, False),
-                28: (116, 1.0, 1, True),
-            },
+            {4: (104, 0.95, 1, False), 14: (108, 1.0, 1, False), 18: (90, 0.8, 1, False)},
         )
-        # Continuous CH keeps club momentum across both bars; Bar 2 layers offbeat OH on top.
+        # Asymmetric 5/4 hi-hat phrasing (groups of 5).
         _apply_hits(
             tracks[Instrument.CH],
             {
                 i: (
-                    92 if i % 4 == 0 else 72,
-                    0.95 if i % 2 == 0 else 0.75,
-                    2 if i == 31 else 1,
+                    94 if i % 5 == 0 else (76 if i % 2 == 0 else 62),
+                    0.95 if i % 5 == 0 else 0.8,
+                    2 if i == 19 else 1,
                     False,
                 )
-                for i in range(32)
-                if i not in (14, 18, 22, 26, 30)
+                for i in range(20)
+                if i not in (7, 17)
             },
         )
-        _apply_hits(
-            tracks[Instrument.OH],
-            {
-                14: (96, 0.85, 1, False),
-                18: (100, 0.95, 1, False),
-                22: (102, 0.95, 1, False),
-                26: (104, 1.0, 1, False),
-                30: (110, 1.0, 1, False),
-            },
-        )
+        _apply_hits(tracks[Instrument.OH], {7: (94, 0.85, 1, False), 17: (98, 0.9, 1, False)})
         tracks[Instrument.LT] = _build_polymetric_perc(
             Instrument.LT,
-            pulses=5,
-            length=14,
-            rotation=1,
-            rng=rng,
-            vel_range=(86, 112),
-            prob=0.85,
-            tune_range=(30, 66),
-            decay_range=(22, 46),
-        )
-        tracks[Instrument.MT] = _build_polymetric_perc(
-            Instrument.MT,
-            pulses=4,
+            pulses=3,
             length=10,
             rotation=2,
             rng=rng,
-            vel_range=(84, 110),
+            vel_range=(82, 108),
+            prob=0.85,
+            tune_range=(32, 62),
+            decay_range=(22, 46),
+            resync_bars=5,
+        )
+        tracks[Instrument.RS] = _build_polymetric_perc(
+            Instrument.RS,
+            pulses=4,
+            length=15,
+            rotation=1,
+            rng=rng,
+            vel_range=(78, 102),
             prob=0.8,
-            ctrl_range=(34, 76),
+            tune_range=(54, 88),
+            resync_bars=5,
         )
         lfos = [
             LfoSpec(
-                instrument=Instrument.MT,
-                param="ctrl",
-                waveform="saw",
-                period_steps=16,
-                center=54,
-                depth=22,
-            ),
-            LfoSpec(
-                instrument=Instrument.LT,
-                param="tune",
+                instrument=Instrument.CH,
+                param="decay",
                 waveform="sine",
-                period_steps=32,
-                center=52,
-                depth=18,
+                period_steps=20,
+                center=34,
+                depth=14,
             ),
         ]
-        return Pattern(name="acidrive", seed=seed, bpm=138.0, swing=0.51, tracks=tracks, lfos=lfos)
+        return Pattern(name="fifteen", seed=seed, bpm=132.0, swing=0.52, tracks=tracks, lfos=lfos)
 
-    if key == "cirkel":
-        # Gesloten Cirkel / Helena Hauff raw basement electro (134 BPM, 32 steps).
+    if key == "grips":
+        # Death Grips industrial noise-hop / brutalist electro (135 BPM, 32 steps).
         tracks = _empty_tracks(32)
         _apply_hits(
             tracks[Instrument.BD],
             {
-                0: (127, 1.0, 1, False),
+                0: (126, 1.0, 1, False),
+                1: (114, 0.9, 1, False),
                 6: (122, 1.0, 1, False),
-                9: (110, 0.85, 1, False),
-                14: (118, 0.95, 1, False),
-                16: (127, 1.0, 1, False),
-                22: (122, 1.0, 1, False),
-                25: (112, 0.85, 1, False),
-                30: (120, 0.95, 1, False),
+                10: (126, 1.0, 1, False),
+                11: (112, 0.85, 1, False),
+                16: (126, 1.0, 1, False),
+                20: (120, 0.95, 1, False),
+                24: (126, 1.0, 1, False),
+                26: (122, 0.95, 1, False),
+                29: (124, 1.0, 1, False),
+                31: (116, 0.9, 1, False),
             },
         )
         _apply_hits(
@@ -642,322 +823,141 @@ def build_archetype(name: str, seed: int = 1312) -> Pattern:
             {
                 4: (124, 1.0, 1, False),
                 12: (126, 1.0, 1, False),
+                14: (106, 0.85, 1, False),
                 20: (124, 1.0, 1, False),
+                25: (102, 0.8, 1, False),
                 28: (126, 1.0, 1, False),
-                30: (92, 0.8, 1, False),
+                30: (118, 0.95, 2, False),
             },
         )
         _apply_hits(
             tracks[Instrument.HC],
-            {
-                4: (104, 0.9, 1, False),
-                12: (110, 1.0, 1, False),
-                20: (106, 0.9, 1, False),
-                28: (114, 1.0, 1, True),
-            },
+            {4: (116, 1.0, 1, False), 12: (120, 1.0, 1, False), 28: (122, 1.0, 1, False)},
         )
-        # Gritty 16th hats accented on odd steps (1, 5, 9, 13...) for raw off-kilter tension.
+        # Stark silence in hats on steps 0..7, then aggressive burst in 8..15 and bar 2.
         _apply_hits(
             tracks[Instrument.CH],
             {
-                i: (
-                    98 if i % 4 == 1 else 70,
-                    0.95 if i % 2 == 1 else 0.75,
-                    2 if i in (15, 31) else 1,
-                    False,
-                )
-                for i in range(32)
-                if i not in (14, 30)
-            },
-        )
-        _apply_hits(tracks[Instrument.OH], {14: (102, 0.9, 1, False), 30: (108, 0.95, 1, False)})
-        tracks[Instrument.RS] = _build_polymetric_perc(
-            Instrument.RS,
-            pulses=4,
-            length=11,
-            rotation=2,
-            rng=rng,
-            vel_range=(84, 108),
-            prob=0.85,
-            tune_range=(48, 86),
-        )
-        tracks[Instrument.MT] = _build_polymetric_perc(
-            Instrument.MT,
-            pulses=5,
-            length=13,
-            rotation=1,
-            rng=rng,
-            vel_range=(82, 112),
-            prob=0.8,
-            tune_range=(36, 78),
-            ctrl_range=(34, 76),
-            decay_range=(18, 42),
-        )
-        lfos = [
-            LfoSpec(
-                instrument=Instrument.MT,
-                param="ctrl",
-                waveform="saw",
-                period_steps=24,
-                center=54,
-                depth=22,
-            ),
-        ]
-        return Pattern(name="cirkel", seed=seed, bpm=134.0, swing=0.52, tracks=tracks, lfos=lfos)
-
-    if key == "client":
-        # Client_03 surgical electro (132 BPM, 32 steps): nervous kick + displaced bar-2 snare.
-        tracks = _empty_tracks(32)
-        _apply_hits(
-            tracks[Instrument.BD],
-            {
-                0: (126, 1.0, 1, False),
-                3: (114, 0.9, 1, False),
-                10: (124, 1.0, 1, False),
-                13: (106, 0.75, 1, False),
-                16: (126, 1.0, 1, False),
-                19: (114, 0.9, 1, False),
-                26: (122, 1.0, 1, False),
-                28: (112, 0.8, 1, False),
-            },
-            cc_locks={0: {"decay": 40}, 16: {"decay": 38}},
-        )
-        _apply_hits(
-            tracks[Instrument.SD],
-            {
-                4: (122, 1.0, 1, False),
-                12: (124, 1.0, 1, False),
-                20: (122, 1.0, 1, False),
-                27: (118, 0.95, 1, True),
-                31: (88, 0.8, 2, False),
-            },
-        )
-        # Precision CH with intentional micro-silences (steps 5, 13, 21, 29) + sharp ratchets.
-        _apply_hits(
-            tracks[Instrument.CH],
-            {
-                i: (
-                    92 if i % 4 == 0 else 72,
-                    0.95 if i % 2 == 0 else 0.75,
-                    2 if i in (7, 15, 23) else (3 if i == 30 else 1),
-                    False,
-                )
-                for i in range(32)
-                if i not in (5, 13, 14, 21, 29)
-            },
-        )
-        _apply_hits(tracks[Instrument.OH], {14: (100, 0.9, 1, False), 29: (96, 0.8, 1, False)})
-        tracks[Instrument.HT] = _build_polymetric_perc(
-            Instrument.HT,
-            pulses=5,
-            length=12,
-            rotation=1,
-            rng=rng,
-            vel_range=(84, 114),
-            prob=0.85,
-            tune_range=(58, 108),
-            decay_range=(14, 28),
-            ctrl_range=(36, 78),
-        )
-        tracks[Instrument.MT] = _build_polymetric_perc(
-            Instrument.MT,
-            pulses=3,
-            length=7,
-            rotation=2,
-            rng=rng,
-            vel_range=(82, 108),
-            prob=0.8,
-            tune_range=(40, 82),
-            decay_range=(14, 26),
-            ctrl_range=(32, 74),
-        )
-        lfos = [
-            LfoSpec(
-                instrument=Instrument.HT,
-                param="ctrl",
-                waveform="tri",
-                period_steps=24,
-                center=56,
-                depth=22,
-            ),
-            LfoSpec(
-                instrument=Instrument.MT,
-                param="tune",
-                waveform="sh",
-                period_steps=8,
-                center=64,
-                depth=24,
-            ),
-        ]
-        return Pattern(name="client", seed=seed, bpm=132.0, swing=0.52, tracks=tracks, lfos=lfos)
-
-    if key == "interceptor":
-        # Dark Electro-Breaks (137 BPM, 32 steps): double-kick syncopation + ghost rolls + RC.
-        tracks = _empty_tracks(32)
-        _apply_hits(
-            tracks[Instrument.BD],
-            {
-                0: (126, 1.0, 1, False),
-                2: (108, 0.85, 1, False),
-                10: (124, 1.0, 1, False),
-                14: (116, 0.9, 1, False),
-                16: (126, 1.0, 1, False),
-                18: (110, 0.85, 1, False),
-                26: (124, 1.0, 1, False),
-                29: (114, 0.85, 1, False),
-            },
-        )
-        _apply_hits(
-            tracks[Instrument.SD],
-            {
-                4: (122, 1.0, 1, False),
-                7: (66, 0.65, 1, False),
-                12: (124, 1.0, 1, False),
-                15: (74, 0.75, 2, False),
-                20: (122, 1.0, 1, False),
-                23: (68, 0.7, 1, False),
-                28: (126, 1.0, 1, False),
-                30: (82, 0.8, 2, False),
-            },
-        )
-        _apply_hits(
-            tracks[Instrument.CH],
-            {
-                i: (94 if i % 4 == 0 else 74, 0.95 if i % 2 == 0 else 0.75, 1, False)
-                for i in range(32)
-                if i not in (6, 14, 22, 30)
+                8: (96, 1.0, 1, False),
+                9: (86, 0.9, 1, False),
+                10: (94, 1.0, 1, False),
+                12: (98, 1.0, 2, False),
+                14: (92, 0.95, 1, False),
+                15: (100, 1.0, 3, False),
+                16: (94, 1.0, 1, False),
+                19: (88, 0.9, 1, False),
+                21: (92, 0.9, 2, False),
+                24: (96, 1.0, 1, False),
+                27: (94, 0.95, 2, False),
             },
         )
         _apply_hits(
             tracks[Instrument.OH],
-            {
-                6: (92, 0.8, 1, False),
-                14: (104, 0.95, 1, False),
-                22: (96, 0.85, 1, False),
-                30: (108, 0.95, 1, False),
-            },
+            {18: (106, 0.95, 1, False), 22: (108, 0.95, 1, False), 26: (110, 1.0, 1, False)},
         )
+        # Heavy tom stomp fill closing bar 2.
         _apply_hits(
-            tracks[Instrument.RC],
+            tracks[Instrument.LT],
             {
-                18: (82, 0.9, 1, False),
-                22: (78, 0.85, 1, False),
-                26: (86, 0.9, 1, False),
-                30: (90, 0.95, 1, False),
+                24: (112, 0.9, 1, False),
+                27: (116, 0.95, 1, False),
+                29: (118, 0.95, 1, False),
+                31: (120, 1.0, 1, False),
             },
-        )
-        tracks[Instrument.LT] = _build_polymetric_perc(
-            Instrument.LT,
-            pulses=5,
-            length=12,
-            rotation=3,
-            rng=rng,
-            vel_range=(88, 114),
-            prob=0.85,
-            tune_range=(28, 60),
-            decay_range=(24, 48),
+            cc_locks={24: {"tune": 34}, 27: {"tune": 28}, 29: {"tune": 24}, 31: {"tune": 20}},
         )
         lfos = [
             LfoSpec(
-                instrument=Instrument.RC,
+                instrument=Instrument.OH,
                 param="decay",
-                waveform="sine",
-                period_steps=32,
-                center=48,
+                waveform="saw",
+                period_steps=16,
+                center=44,
                 depth=18,
             ),
         ]
-        return Pattern(
-            name="interceptor", seed=seed, bpm=137.0, swing=0.52, tracks=tracks, lfos=lfos
-        )
+        return Pattern(name="grips", seed=seed, bpm=135.0, swing=0.50, tracks=tracks, lfos=lfos)
 
-    if key == "abyss":
-        # Deep aquatic Drexciya electro (130 BPM, 32 steps): hypnotic LFO CH + liquid FM.
-        tracks = _empty_tracks(32)
+    if key == "bogner":
+        # Ursula Bogner analog-lab experimental electro (124 BPM, 18-step cycle + lab tones).
+        tracks = _empty_tracks(18)
         _apply_hits(
             tracks[Instrument.BD],
             {
-                0: (125, 1.0, 1, False),
-                3: (110, 0.9, 1, False),
-                8: (116, 0.85, 1, False),
-                11: (118, 0.95, 1, False),
-                16: (125, 1.0, 1, False),
-                19: (110, 0.9, 1, False),
-                24: (118, 0.9, 1, False),
-                27: (120, 0.95, 1, False),
-                30: (104, 0.7, 1, False),
+                0: (118, 1.0, 1, False),
+                6: (110, 0.95, 1, False),
+                12: (116, 1.0, 1, False),
+                15: (102, 0.85, 1, False),
             },
         )
-        _apply_hits(
-            tracks[Instrument.SD],
-            {
-                4: (118, 1.0, 1, False),
-                12: (120, 1.0, 1, False),
-                20: (118, 1.0, 1, False),
-                28: (122, 1.0, 1, False),
-            },
-        )
-        _apply_hits(
-            tracks[Instrument.RS],
-            {
-                6: (86, 0.85, 1, False),
-                14: (90, 0.9, 1, False),
-                22: (86, 0.85, 1, False),
-                30: (94, 0.9, 1, False),
-            },
-        )
+        # Very sparse, dry snare on odd lab-grid positions.
+        _apply_hits(tracks[Instrument.SD], {9: (110, 1.0, 1, False), 17: (96, 0.85, 1, False)})
         _apply_hits(
             tracks[Instrument.CH],
             {
-                i: (86 if i % 4 == 0 else 68, 0.95 if i % 2 == 0 else 0.7, 1, False)
-                for i in range(32)
-                if i not in (14, 30)
+                0: (78, 0.9, 1, False),
+                3: (86, 1.0, 1, False),
+                9: (88, 1.0, 1, False),
+                12: (76, 0.85, 1, False),
+                15: (90, 1.0, 1, False),
             },
         )
-        _apply_hits(tracks[Instrument.OH], {14: (96, 0.85, 1, False), 30: (102, 0.9, 1, False)})
+        _apply_hits(tracks[Instrument.OH], {16: (86, 0.8, 1, False)})
+        # Short pitched laboratory-oscillator percussion in 12 / 9 / 7 steps.
         tracks[Instrument.MT] = _build_polymetric_perc(
             Instrument.MT,
             pulses=5,
-            length=15,
-            rotation=2,
+            length=12,
+            rotation=1,
             rng=rng,
-            vel_range=(80, 108),
-            prob=0.85,
-            tune_range=(38, 76),
-            decay_range=(28, 58),
-            ctrl_range=(32, 74),
+            vel_range=(78, 102),
+            prob=0.9,
+            tune_range=(42, 92),
+            decay_range=(12, 26),
+            resync_bars=6,
         )
         tracks[Instrument.HT] = _build_polymetric_perc(
             Instrument.HT,
             pulses=4,
-            length=11,
-            rotation=1,
+            length=9,
+            rotation=2,
             rng=rng,
-            vel_range=(76, 104),
-            prob=0.8,
-            tune_range=(54, 98),
-            decay_range=(22, 46),
-            ctrl_range=(34, 76),
+            vel_range=(74, 98),
+            prob=0.88,
+            tune_range=(68, 114),
+            decay_range=(10, 22),
+            resync_bars=6,
+        )
+        tracks[Instrument.RS] = _build_polymetric_perc(
+            Instrument.RS,
+            pulses=3,
+            length=7,
+            rotation=0,
+            rng=rng,
+            vel_range=(76, 98),
+            prob=0.85,
+            tune_range=(50, 96),
+            resync_bars=6,
         )
         lfos = [
             LfoSpec(
-                instrument=Instrument.CH,
-                param="decay",
+                instrument=Instrument.MT,
+                param="tune",
                 waveform="sine",
-                period_steps=32,
-                center=44,
-                depth=20,
+                period_steps=18,
+                center=64,
+                depth=24,
             ),
             LfoSpec(
                 instrument=Instrument.HT,
-                param="ctrl",
-                waveform="sine",
-                period_steps=32,
-                center=54,
-                depth=20,
+                param="decay",
+                waveform="tri",
+                period_steps=12,
+                center=22,
+                depth=10,
             ),
         ]
-        return Pattern(name="abyss", seed=seed, bpm=130.0, swing=0.53, tracks=tracks, lfos=lfos)
+        return Pattern(name="bogner", seed=seed, bpm=124.0, swing=0.50, tracks=tracks, lfos=lfos)
 
     available = ", ".join(ARCHETYPE_NAMES)
     raise ValueError(f"Unknown archetype {name!r}. Available: {available}")
