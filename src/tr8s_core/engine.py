@@ -174,6 +174,10 @@ class SequencerEngine:
 
     def start(self, *, max_ticks: int | None = None) -> None:
         """Start the underlying real-time clock thread and emit initial snapshot."""
+        if self._pattern.poly is not None:
+            # Ensure max MIDI channel volume (CC 7) & expression (CC 11) on the Poly D channel.
+            self._midi_out.send_cc(self._pattern.poly.channel, 7, 127, force=True)
+            self._midi_out.send_cc(self._pattern.poly.channel, 11, 127, force=True)
         self._emit_snapshot()
         self.clock.start(max_ticks=max_ticks)
 
@@ -752,10 +756,19 @@ class SequencerEngine:
             self._dispatch_auto_fill(step_in_bar, hit_base_ns, step_duration_ns, vel_scale)
 
         self._dispatch_synth_track(
-            self._pattern.synth, step_index, hit_base_ns, step_duration_ns, vel_scale
+            self._pattern.synth,
+            step_index,
+            hit_base_ns,
+            step_duration_ns,
+            vel_scale,
         )
+        # Poly D runs at full MIDI velocity headroom (paraphonic voices divide oscillator gain).
         self._dispatch_synth_track(
-            self._pattern.poly, step_index, hit_base_ns, step_duration_ns, vel_scale
+            self._pattern.poly,
+            step_index,
+            hit_base_ns,
+            step_duration_ns,
+            1.32,
         )
 
     def _dispatch_auto_fill(

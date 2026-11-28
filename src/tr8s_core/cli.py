@@ -259,7 +259,7 @@ def render_dashboard(
             f"{_ANSI_DIM}[w] Intro  [e] Groove  [t] Peak  [y] Break  |  "
             f"[a/A] Track (12)  [n/N] MS-5  [p/P] Poly{_ANSI_RESET}",
             f"{_ANSI_DIM}[m/M] All  [o/O] Oct  [z] Undo  [x] Reset  "
-            f"[g/h] Scatter  [k] Kick  [s] Save  [:] Cmd  [q] Quit{_ANSI_RESET}",
+            f"[g/h] Scatter  [k] Kick  [s] Save  [:] Cmd  [Ctrl+C] Quit{_ANSI_RESET}",
         ]
     )
 
@@ -447,10 +447,14 @@ def _cmd_synth_ping(args: argparse.Namespace) -> int:
 
 
 def build_polyd_channel_sysex(channel_1based: int) -> tuple[int, ...]:
-    """Build Behringer Poly D SysEx payload (without 0xF0/0xF7) to set TX/RX MIDI channel."""
+    """Build Behringer Poly D SysEx payload (without 0xF0/0xF7) to set TX/RX MIDI channel.
+
+    Poly D encodes channels as 0-indexed bytes (0x00 = CH 1 .. 0x0F = CH 16).
+    """
     if not (1 <= channel_1based <= 16):
         raise ValueError(f"channel must be in range 1..16, got {channel_1based}")
-    return (0x00, 0x20, 0x32, 0x00, 0x01, 0x0C, 0x00, 0x0E, 0x01, channel_1based, channel_1based)
+    ch_byte = channel_1based - 1
+    return (0x00, 0x20, 0x32, 0x00, 0x01, 0x0C, 0x00, 0x0E, 0x01, ch_byte, ch_byte)
 
 
 def _cmd_polyd_set_channel(args: argparse.Namespace) -> int:
@@ -697,10 +701,8 @@ def _cmd_run(args: argparse.Namespace) -> int:
                         dirty.set()
                     continue
 
-                # LIVE single-keypress controls.
+                # LIVE single-keypress controls (quit only via Ctrl+C or :q).
                 local_notice = None
-                if ch == "q":
-                    break
                 if ch == ":":
                     command_mode = True
                     command_buf = ""
@@ -889,8 +891,8 @@ def build_parser() -> argparse.ArgumentParser:
     poly_ping.add_argument(
         "--channel",
         type=int,
-        default=2,
-        help="1-based MIDI channel for Poly D (default: 2).",
+        default=3,
+        help="1-based MIDI channel for Poly D (default: 3).",
     )
     poly_ping.add_argument(
         "--port",
@@ -952,8 +954,8 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--poly-channel",
         type=int,
-        default=2,
-        help="1-based MIDI channel for paraphonic synth track / Poly D (default: 2).",
+        default=3,
+        help="1-based MIDI channel for paraphonic synth track / Poly D (default: 3).",
     )
     run.add_argument(
         "--no-poly",

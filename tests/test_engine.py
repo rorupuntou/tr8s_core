@@ -274,7 +274,7 @@ def test_break_section_drops_kick_while_keeping_synth() -> None:
 
 
 def test_polyd_sysex_payload_and_mute_mutate() -> None:
-    payload = build_polyd_channel_sysex(2)
+    payload = build_polyd_channel_sysex(3)
     assert payload == (0x00, 0x20, 0x32, 0x00, 0x01, 0x0C, 0x00, 0x0E, 0x01, 0x02, 0x02)
 
     engine, port, _ = _make_engine()
