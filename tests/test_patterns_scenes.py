@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from tr8s_core.patterns import build_archetype, euclidean, mutate_pattern
+from tr8s_core.patterns import ARCHETYPE_NAMES, build_archetype, euclidean, mutate_pattern
 from tr8s_core.scenes import list_scenes, load_scene, save_scene
 from tr8s_core.tr8s_map import Instrument
 
@@ -18,37 +18,37 @@ def test_euclidean_distribution() -> None:
     assert mask[0] is True
 
 
-def test_archetypes_build_and_have_polymetry() -> None:
-    testbed = build_archetype("testbed", seed=1312)
-    assert testbed.tracks[Instrument.BD].length == 16
-    assert testbed.tracks[Instrument.HT].length == 12
-    assert testbed.tracks[Instrument.RS].length == 7
-
-    drex = build_archetype("drexciya", seed=1312)
-    assert drex.tracks[Instrument.LT].length == 14
-    assert drex.tracks[Instrument.MT].length == 11
-
-    surg = build_archetype("surgical", seed=1312)
-    assert surg.bpm == 136.0
+def test_all_eight_curated_archetypes_build_cleanly() -> None:
+    assert len(ARCHETYPE_NAMES) == 8
+    for name in ARCHETYPE_NAMES:
+        pat = build_archetype(name, seed=1312)
+        assert pat.name == name
+        assert pat.tracks[Instrument.BD].steps[0].active is True
+        assert pat.tracks[Instrument.SD].steps[4].active is True
+        assert pat.tracks[Instrument.SD].steps[12].active is True
+        assert pat.tracks[Instrument.BD].steps[4].active is False
+        assert pat.tracks[Instrument.BD].steps[12].active is False
 
 
-def test_mutate_respects_locked_tracks() -> None:
-    pat = build_archetype("testbed", seed=100)
-    pat.tracks[Instrument.BD].locked = True
-    pat.tracks[Instrument.HT].locked = True
-    original_bd = [(s.active, s.velocity, s.probability) for s in pat.tracks[Instrument.BD].steps]
-    original_ht = [
-        (s.active, s.velocity, dict(s.cc_locks)) for s in pat.tracks[Instrument.HT].steps
+def test_mutate_is_groove_safe_and_respects_locked_tracks() -> None:
+    pat = build_archetype("drexciya", seed=100)
+    pat.tracks[Instrument.LT].locked = True
+    original_lt = [
+        (s.active, s.velocity, dict(s.cc_locks)) for s in pat.tracks[Instrument.LT].steps
     ]
 
-    mutated = mutate_pattern(pat, intensity=0.9, seed=999)
-    after_bd = [(s.active, s.velocity, s.probability) for s in mutated.tracks[Instrument.BD].steps]
-    after_ht = [
-        (s.active, s.velocity, dict(s.cc_locks)) for s in mutated.tracks[Instrument.HT].steps
-    ]
-    assert after_bd == original_bd
-    assert after_ht == original_ht
-    assert mutated.seed == 999
+    cur = pat
+    for i in range(12):
+        cur = mutate_pattern(cur, intensity=0.8, seed=200 + i)
+        # Electro anchors must never break.
+        assert cur.tracks[Instrument.BD].steps[0].active is True
+        assert cur.tracks[Instrument.BD].steps[4].active is False
+        assert cur.tracks[Instrument.BD].steps[12].active is False
+        assert cur.tracks[Instrument.SD].steps[4].active is True
+        assert cur.tracks[Instrument.SD].steps[12].active is True
+
+    after_lt = [(s.active, s.velocity, dict(s.cc_locks)) for s in cur.tracks[Instrument.LT].steps]
+    assert after_lt == original_lt
 
 
 def test_scene_roundtrip(tmp_path: Path) -> None:
@@ -70,6 +70,6 @@ def test_scene_roundtrip(tmp_path: Path) -> None:
 
 
 def test_scene_rejects_unsafe_name(tmp_path: Path) -> None:
-    pat = build_archetype("testbed")
+    pat = build_archetype("drexciya")
     with pytest.raises(ValueError, match="Invalid scene name"):
         save_scene(pat, "../escape", scenes_dir=tmp_path)

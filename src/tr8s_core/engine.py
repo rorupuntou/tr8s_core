@@ -16,6 +16,7 @@ from tr8s_core.commands import (
     LoadArchetype,
     Mutate,
     QueueScene,
+    ResetArchetype,
     SaveScene,
     SetBpm,
     SetDensity,
@@ -93,7 +94,9 @@ class SequencerEngine:
     ) -> None:
         self._midi_out = midi_out
         self._map = tr8s_map
-        self._pattern = pattern.clone() if pattern is not None else build_archetype("testbed")
+        self._pattern = pattern.clone() if pattern is not None else build_archetype("drexciya")
+        self._base_archetype = self._pattern.name
+        self._base_seed = self._pattern.seed
         self._scenes_dir = scenes_dir
         self._on_snapshot = on_snapshot
 
@@ -251,17 +254,34 @@ class SequencerEngine:
             self.clock.set_bpm(self._pattern.bpm)
             self._status = f"Undo -> {self._pattern.name} (seed={self._pattern.seed})"
 
+        elif isinstance(cmd, ResetArchetype):
+            try:
+                clean = build_archetype(self._base_archetype, seed=self._base_seed)
+            except ValueError:
+                self._status = f"Cannot reset custom scene '{self._pattern.name}'"
+                return
+            self._push_undo()
+            clean.bpm = self.clock.bpm
+            clean.density = self._pattern.density
+            for inst, tr in clean.tracks.items():
+                prev = self._pattern.tracks[inst]
+                tr.muted = prev.muted
+                tr.locked = prev.locked
+            self._pattern = clean
+            self._midi_out.clear_cc_cache()
+            self._status = f"Reset -> {clean.name} (clean base)"
+
         elif isinstance(cmd, LoadArchetype):
             try:
                 next_pat = build_archetype(
                     cmd.name,
-                    seed=cmd.seed if cmd.seed is not None else self._pattern.seed,
+                    seed=cmd.seed if cmd.seed is not None else self._base_seed,
                 )
             except ValueError as exc:
                 self._status = f"Error: {exc}"
                 return
             self._pending_scene = next_pat
-            self._status = f"Queued archetype '{next_pat.name}' for next bar"
+            self._status = f"Queued scene '{next_pat.name}' for next bar"
 
         elif isinstance(cmd, SetGlobalCC):
             try:
@@ -343,6 +363,8 @@ class SequencerEngine:
         if is_bar_start and self._pending_scene is not None:
             self._push_undo()
             self._pattern = self._pending_scene.clone()
+            self._base_archetype = self._pattern.name
+            self._base_seed = self._pattern.seed
             self._pending_scene = None
             self.clock.set_bpm(self._pattern.bpm)
             self._midi_out.clear_cc_cache()

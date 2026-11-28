@@ -88,6 +88,11 @@ class Undo:
 
 
 @dataclass(frozen=True, slots=True)
+class ResetArchetype:
+    """Reset the active pattern back to its clean base archetype, keeping BPM and mutes."""
+
+
+@dataclass(frozen=True, slots=True)
 class LoadArchetype:
     """Switch to a built-in electro archetype (quantized to the next bar)."""
 
@@ -145,6 +150,7 @@ type Command = (
     | SetTrackLength
     | Mutate
     | Undo
+    | ResetArchetype
     | LoadArchetype
     | SetGlobalCC
     | SetInstrumentCC

@@ -23,6 +23,7 @@ from tr8s_core.commands import (
     LoadArchetype,
     Mutate,
     QueueScene,
+    ResetArchetype,
     SaveScene,
     SetBpm,
     SetDensity,
@@ -112,6 +113,8 @@ def parse_colon_command(
             return Mutate(intensity=intensity, seed=seed), None, False
         if verb == "undo":
             return Undo(), None, False
+        if verb == "reset":
+            return ResetArchetype(), None, False
         if verb == "arch" and len(args) >= 1:
             seed = int(args[1]) if len(args) >= 2 else None
             return LoadArchetype(args[0].lower(), seed=seed), None, False
@@ -189,8 +192,8 @@ def render_dashboard(
             "-" * 78,
             f"{_ANSI_DIM}[1-9,0,'] Mute  [Space] Play/Pause  "
             f"[-/+] BPM ±1  [,/.] Density ±10%{_ANSI_RESET}",
-            f"{_ANSI_DIM}[m/M] Mutate  [z] Undo  [a] Archetype  [g/h] Scatter  "
-            f"[f] FM Zap  [k] Kick  [s] Save  [:] Cmd  [q] Quit{_ANSI_RESET}",
+            f"{_ANSI_DIM}[m/M] Mutate  [z] Undo  [x] Reset  [a/A] Scene  "
+            f"[g/h] Scatter  [f] FM  [k] Kick  [s] Save  [:] Cmd  [q] Quit{_ANSI_RESET}",
         ]
     )
 
@@ -451,8 +454,13 @@ def _cmd_run(args: argparse.Namespace) -> int:
                     engine.submit(Mutate(intensity=0.55))
                 elif ch in ("z", "u"):
                     engine.submit(Undo())
+                elif ch == "x":
+                    engine.submit(ResetArchetype())
                 elif ch == "a":
                     arch_idx = (arch_idx + 1) % len(ARCHETYPE_NAMES)
+                    engine.submit(LoadArchetype(ARCHETYPE_NAMES[arch_idx]))
+                elif ch == "A":
+                    arch_idx = (arch_idx - 1) % len(ARCHETYPE_NAMES)
                     engine.submit(LoadArchetype(ARCHETYPE_NAMES[arch_idx]))
                 elif ch == "g":
                     engine.submit(TriggerMacro("scatter_burst"))
@@ -541,8 +549,8 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--archetype",
         choices=ARCHETYPE_NAMES,
-        default="testbed",
-        help="Initial electro archetype (default: testbed).",
+        default="drexciya",
+        help="Initial electro archetype (default: drexciya).",
     )
     run.add_argument("--seed", type=int, default=1312, help="Initial RNG seed (default: 1312).")
     run.add_argument("--bpm", type=float, default=None, help="Override archetype initial BPM.")

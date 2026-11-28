@@ -13,6 +13,7 @@ from tr8s_core.commands import (
     LoadArchetype,
     Mutate,
     QueueScene,
+    ResetArchetype,
     SaveScene,
     SetBpm,
     SetTrackLength,
@@ -82,7 +83,7 @@ def _make_engine(
 
 
 def test_engine_dispatches_step_lock_before_note_on_and_ratchets() -> None:
-    pat = build_archetype("testbed", seed=1)
+    pat = build_archetype("drexciya", seed=1)
     for tr in pat.tracks.values():
         tr.muted = True
     pat.lfos.clear()
@@ -162,3 +163,22 @@ def test_parse_colon_commands(tmp_path: Path) -> None:
     cmd, _, quit_now = parse_colon_command("quit", scenes_dir=tmp_path)
     assert cmd is None
     assert quit_now is True
+
+    cmd, _, _ = parse_colon_command("reset", scenes_dir=tmp_path)
+    assert cmd == ResetArchetype()
+
+
+def test_reset_archetype_restores_clean_pattern_keeping_bpm_and_mutes() -> None:
+    engine, _, _ = _make_engine()
+    engine.submit(SetBpm(138.0))
+    engine.submit(ToggleMute(Instrument.CH))
+    engine.submit(Mutate(intensity=0.8, seed=555))
+    engine.drain_commands()
+    assert engine.pattern.seed == 555
+
+    engine.submit(ResetArchetype())
+    engine.drain_commands()
+    assert engine.pattern.name == "drexciya"
+    assert engine.pattern.seed == 1312
+    assert engine.pattern.bpm == 138.0
+    assert engine.pattern.tracks[Instrument.CH].muted is True
