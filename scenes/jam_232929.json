@@ -1,0 +1,2704 @@
+{
+  "schema_version": 1,
+  "name": "jam_232929",
+  "seed": 408035033,
+  "bpm": 133.0,
+  "swing": 0.53,
+  "density": 1.0,
+  "tracks": {
+    "BD": {
+      "muted": false,
+      "locked": false,
+      "gate_ms": 25,
+      "resync_bars": null,
+      "steps": [
+        {
+          "active": true,
+          "velocity": 126,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 114,
+          "probability": 0.95,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 118,
+          "probability": 0.9,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 116,
+          "probability": 0.95,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 126,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 105,
+          "probability": 0.71,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 116,
+          "probability": 0.95,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 120,
+          "probability": 0.9,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 112,
+          "probability": 0.85,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        }
+      ]
+    },
+    "SD": {
+      "muted": false,
+      "locked": false,
+      "gate_ms": 25,
+      "resync_bars": null,
+      "steps": [
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 122,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 118,
+          "probability": 0.95,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 122,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 120,
+          "probability": 0.95,
+          "ratchet": 1,
+          "flam": true,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 84,
+          "probability": 0.8,
+          "ratchet": 2,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        }
+      ]
+    },
+    "LT": {
+      "muted": false,
+      "locked": false,
+      "gate_ms": 25,
+      "resync_bars": null,
+      "steps": [
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        }
+      ]
+    },
+    "MT": {
+      "muted": false,
+      "locked": false,
+      "gate_ms": 25,
+      "resync_bars": 4,
+      "steps": [
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 106,
+          "probability": 0.8,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {
+            "tune": 77,
+            "ctrl": 82
+          }
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 107,
+          "probability": 0.8,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {
+            "tune": 76,
+            "ctrl": 66
+          }
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 107,
+          "probability": 0.8,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {
+            "tune": 56,
+            "ctrl": 87
+          }
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 101,
+          "probability": 0.8,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {
+            "tune": 83,
+            "ctrl": 104
+          }
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        }
+      ]
+    },
+    "HT": {
+      "muted": false,
+      "locked": false,
+      "gate_ms": 25,
+      "resync_bars": null,
+      "steps": [
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        }
+      ]
+    },
+    "RS": {
+      "muted": false,
+      "locked": false,
+      "gate_ms": 25,
+      "resync_bars": null,
+      "steps": [
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        }
+      ]
+    },
+    "HC": {
+      "muted": false,
+      "locked": false,
+      "gate_ms": 25,
+      "resync_bars": null,
+      "steps": [
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        }
+      ]
+    },
+    "CH": {
+      "muted": false,
+      "locked": false,
+      "gate_ms": 25,
+      "resync_bars": null,
+      "steps": [
+        {
+          "active": true,
+          "velocity": 92,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 78,
+          "probability": 0.9,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 64,
+          "probability": 0.65,
+          "ratchet": 2,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 86,
+          "probability": 0.9,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 76,
+          "probability": 0.8,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 90,
+          "probability": 0.95,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 74,
+          "probability": 0.75,
+          "ratchet": 2,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 92,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 80,
+          "probability": 0.9,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 88,
+          "probability": 0.9,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 72,
+          "probability": 0.75,
+          "ratchet": 3,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 90,
+          "probability": 0.95,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 78,
+          "probability": 0.8,
+          "ratchet": 2,
+          "flam": false,
+          "cc_locks": {}
+        }
+      ]
+    },
+    "OH": {
+      "muted": false,
+      "locked": false,
+      "gate_ms": 25,
+      "resync_bars": null,
+      "steps": [
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 95,
+          "probability": 0.88,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 95,
+          "probability": 0.87,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        }
+      ]
+    },
+    "CC": {
+      "muted": false,
+      "locked": false,
+      "gate_ms": 25,
+      "resync_bars": null,
+      "steps": [
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        }
+      ]
+    },
+    "RC": {
+      "muted": false,
+      "locked": false,
+      "gate_ms": 25,
+      "resync_bars": 4,
+      "steps": [
+        {
+          "active": true,
+          "velocity": 86,
+          "probability": 0.9,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 68,
+          "probability": 0.7,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": true,
+          "velocity": 78,
+          "probability": 0.8,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        },
+        {
+          "active": false,
+          "velocity": 100,
+          "probability": 1.0,
+          "ratchet": 1,
+          "flam": false,
+          "cc_locks": {}
+        }
+      ]
+    }
+  },
+  "lfos": [
+    {
+      "instrument": "MT",
+      "param": "ctrl",
+      "waveform": "tri",
+      "period_steps": 24,
+      "center": 74,
+      "depth": 30,
+      "enabled": true
+    }
+  ],
+  "synth": {
+    "name": "MS-5",
+    "channel": 0,
+    "root": 41,
+    "scale": [
+      0,
+      1,
+      3,
+      5,
+      7,
+      8,
+      10
+    ],
+    "muted": false,
+    "locked": false,
+    "resync_bars": null,
+    "steps": [
+      {
+        "notes": [
+          41
+        ],
+        "velocity": 114,
+        "probability": 1.0,
+        "gate_steps": 0.65
+      },
+      {
+        "notes": [],
+        "velocity": 100,
+        "probability": 1.0,
+        "gate_steps": 0.45
+      },
+      {
+        "notes": [],
+        "velocity": 100,
+        "probability": 1.0,
+        "gate_steps": 0.45
+      },
+      {
+        "notes": [
+          29
+        ],
+        "velocity": 98,
+        "probability": 0.85,
+        "gate_steps": 0.4
+      },
+      {
+        "notes": [],
+        "velocity": 100,
+        "probability": 1.0,
+        "gate_steps": 0.45
+      },
+      {
+        "notes": [
+          42
+        ],
+        "velocity": 106,
+        "probability": 0.95,
+        "gate_steps": 1.15
+      },
+      {
+        "notes": [],
+        "velocity": 100,
+        "probability": 1.0,
+        "gate_steps": 0.45
+      },
+      {
+        "notes": [],
+        "velocity": 100,
+        "probability": 1.0,
+        "gate_steps": 0.45
+      },
+      {
+        "notes": [
+          44
+        ],
+        "velocity": 110,
+        "probability": 1.0,
+        "gate_steps": 0.5
+      },
+      {
+        "notes": [],
+        "velocity": 100,
+        "probability": 1.0,
+        "gate_steps": 0.45
+      },
+      {
+        "notes": [],
+        "velocity": 100,
+        "probability": 1.0,
+        "gate_steps": 0.45
+      },
+      {
+        "notes": [
+          48
+        ],
+        "velocity": 102,
+        "probability": 0.9,
+        "gate_steps": 0.35
+      },
+      {
+        "notes": [],
+        "velocity": 100,
+        "probability": 1.0,
+        "gate_steps": 0.45
+      },
+      {
+        "notes": [],
+        "velocity": 100,
+        "probability": 1.0,
+        "gate_steps": 0.45
+      },
+      {
+        "notes": [
+          49
+        ],
+        "velocity": 108,
+        "probability": 0.95,
+        "gate_steps": 0.7
+      },
+      {
+        "notes": [],
+        "velocity": 100,
+        "probability": 1.0,
+        "gate_steps": 0.45
+      }
+    ]
+  }
+}
