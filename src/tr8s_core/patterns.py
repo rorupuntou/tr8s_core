@@ -97,6 +97,7 @@ class Step:
     probability: float = 1.0
     ratchet: int = 1
     flam: bool = False
+    micro_offset: float = 0.0  # fraction of a 16th-note step (e.g. +0.33, +0.67 for triplets)
     cc_locks: dict[str, int] = field(default_factory=dict)
 
     def clone(self) -> Step:
@@ -106,6 +107,7 @@ class Step:
             probability=self.probability,
             ratchet=self.ratchet,
             flam=self.flam,
+            micro_offset=self.micro_offset,
             cc_locks=dict(self.cc_locks),
         )
 
@@ -198,6 +200,7 @@ class SynthStep:
     velocity: int = 100
     probability: float = 1.0
     gate_steps: float = 0.65
+    micro_offset: float = 0.0  # fraction of a 16th-note step (+0.33/+0.67 = true triplets/off-grid)
 
     @property
     def active(self) -> bool:
@@ -209,6 +212,7 @@ class SynthStep:
             velocity=self.velocity,
             probability=self.probability,
             gate_steps=self.gate_steps,
+            micro_offset=self.micro_offset,
         )
 
 
@@ -681,17 +685,23 @@ def _poly_from_map(
     length: int,
     root: int,
     scale: tuple[int, ...],
-    chords: dict[int, tuple[tuple[int, ...], int, float]],
+    chords: dict[int, tuple[tuple[int, ...], int, float, float]],
     *,
     channel: int = 2,
     resync_bars: int | None = None,
 ) -> SynthTrack:
-    """Build a 2-4 voice paraphonic SynthTrack (Poly D) from `{idx: (offsets, vel, gate)}`."""
+    """Build a 2-4 voice paraphonic SynthTrack from `{idx: (offsets, vel, gate, micro_offset)}`."""
     steps = [SynthStep() for _ in range(length)]
-    for idx, (offsets, vel, gate) in chords.items():
+    for idx, (offsets, vel, gate, offset_frac) in chords.items():
         if 0 <= idx < length:
             notes = tuple(max(36, min(84, root + off)) for off in offsets)
-            steps[idx] = SynthStep(notes=notes, velocity=vel, probability=1.0, gate_steps=gate)
+            steps[idx] = SynthStep(
+                notes=notes,
+                velocity=vel,
+                probability=1.0,
+                gate_steps=gate,
+                micro_offset=offset_frac,
+            )
     return SynthTrack(
         name="Poly",
         channel=channel,
@@ -703,191 +713,214 @@ def _poly_from_map(
 
 
 def build_poly_for_archetype(name: str, *, channel: int = 2) -> SynthTrack:
-    """Create dissonant, intervallic paraphonic voicings (minor 2nds & tritones) for Poly D."""
+    """Create syncopated, quarter-note-triplet & off-grid dissonant voicings for Poly D."""
     key = name.lower()
 
     if key == "01_boot":
-        # Opening atmospheric bed (C4=60): long 7.5-step dissonant pads built for `PAD` section.
+        # C Tritone Cell (C4=60): quarter-note triplets (0 -> 2.67 -> 5.33) & laid-back pads.
         return _poly_from_map(
             32,
             root=60,
             scale=SCALE_TRITONE_CELL,
             chords={
-                0: ((0, 6, 13), 94, 7.5),
-                8: ((0, 1, 7), 92, 7.5),
-                16: ((0, 6, 11), 94, 7.5),
-                24: ((1, 6, 12), 92, 7.5),
+                # Bar 1: true quarter-note triplet (3 chords across beats 1-2) + laid-back hold
+                0: ((0, 6, 13), 94, 2.4, 0.00),
+                2: ((0, 1, 7), 90, 2.4, 0.67),  # exact 8/3 = 2.667
+                5: ((0, 6, 11), 92, 5.2, 0.33),  # exact 16/3 = 5.333 (floats across beat 3!)
+                11: ((1, 6, 12), 90, 4.4, 0.25),  # laid-back syncopation into bar 2
+                # Bar 2: wide off-grid suspension + closing quarter-note triplet turnaround
+                16: ((0, 6, 13), 94, 5.8, 0.18),  # slightly behind the downbeat
+                22: ((0, 5, 6), 92, 2.4, 0.33),
+                26: ((0, 6, 7), 92, 2.4, 0.67),
+                29: ((1, 6, 12), 94, 2.6, 0.33),
             },
             channel=channel,
         )
 
     if key == "02_drexciya":
-        # C# Octatonic (C#4=61): sharp electro stabs leaning on b2 and tritone rubs.
+        # C# Octatonic (C#4=61): syncopated triplet-feel stabs pushing against the electro kick.
         return _poly_from_map(
             32,
             root=61,
             scale=SCALE_OCTATONIC,
             chords={
-                0: ((0, 6, 7), 96, 1.5),
-                6: ((0, 1, 6), 94, 1.0),
-                11: ((1, 6, 12), 94, 1.8),
-                16: ((0, 6, 13), 96, 1.5),
-                22: ((0, 5, 6), 94, 1.0),
-                28: ((0, 6, 11), 96, 2.0),
+                0: ((0, 6, 7), 94, 1.8, 0.15),
+                5: ((0, 1, 6), 92, 1.5, 0.33),
+                8: ((1, 6, 12), 94, 2.2, 0.67),
+                13: ((0, 5, 6), 92, 2.2, 0.33),
+                16: ((0, 6, 13), 96, 1.8, 0.15),
+                21: ((0, 6, 7), 92, 1.5, 0.33),
+                26: ((0, 6, 11), 94, 2.2, 0.67),
+                29: ((0, 1, 6), 96, 2.2, 0.33),
             },
             channel=channel,
         )
 
     if key == "03_broken":
-        # G Locrian (G3=55): syncopated dark clusters locking with broken snare.
+        # G Locrian (G3=55): laid-back syncopated clusters + 3-against-2 float on bar 2.
         return _poly_from_map(
             32,
             root=55,
             scale=SCALE_LOCRIAN,
             chords={
-                0: ((0, 6, 13), 94, 2.5),
-                10: ((0, 1, 6), 92, 1.0),
-                14: ((0, 6, 7), 94, 1.8),
-                16: ((0, 1, 7), 94, 2.5),
-                24: ((5, 6, 12), 92, 1.5),
-                29: ((1, 6, 11), 94, 1.8),
+                0: ((0, 6, 13), 94, 2.4, 0.22),
+                6: ((0, 1, 6), 92, 1.8, 0.33),
+                11: ((0, 6, 7), 94, 2.6, 0.25),
+                16: ((0, 1, 7), 94, 2.4, 0.00),
+                18: ((5, 6, 12), 92, 2.4, 0.67),  # quarter-note triplet
+                21: ((1, 6, 11), 94, 3.2, 0.33),
+                27: ((0, 6, 13), 94, 3.0, 0.25),
             },
             channel=channel,
         )
 
     if key == "04_fifteen":
-        # F# Hungarian (F#4=66, 20 steps = 5/4): tense aug-4th + maj7 Radiohead voicings.
+        # F# Hungarian (F#4=66, 20 steps = 5/4): off-grid aug-4th stabs floating across 5/4.
         return _poly_from_map(
             20,
             root=66,
             scale=SCALE_HUNGARIAN,
             chords={
-                0: ((0, 6, 7), 94, 3.0),
-                6: ((0, 6, 11), 92, 2.0),
-                10: ((0, 1, 6), 94, 3.0),
-                15: ((0, 7, 13), 92, 2.5),
+                0: ((0, 6, 7), 94, 3.2, 0.15),
+                5: ((0, 6, 11), 92, 2.6, 0.33),
+                10: ((0, 1, 6), 94, 2.8, 0.20),
+                13: ((0, 7, 13), 92, 2.4, 0.67),
+                16: ((1, 6, 12), 94, 3.0, 0.33),
             },
             channel=channel,
         )
 
     if key == "05_testbed":
-        # F Tritone Cell (F3=53): cold metallic Client_03 tritone/semitone stabs.
+        # F Tritone Cell (F3=53): syncopated triplet-driven Client_03 metallic stabs.
         return _poly_from_map(
             32,
             root=53,
             scale=SCALE_TRITONE_CELL,
             chords={
-                0: ((0, 6, 12), 98, 1.2),
-                6: ((0, 1, 6), 96, 0.9),
-                12: ((0, 6, 7), 96, 1.5),
-                16: ((0, 6, 13), 98, 1.2),
-                22: ((1, 6, 11), 96, 1.2),
-                28: ((0, 5, 6), 98, 1.8),
+                0: ((0, 6, 12), 96, 1.6, 0.10),
+                5: ((0, 1, 6), 94, 1.4, 0.33),
+                10: ((0, 6, 7), 96, 2.0, 0.67),
+                13: ((0, 5, 6), 94, 1.8, 0.33),
+                16: ((0, 6, 13), 96, 1.6, 0.15),
+                21: ((1, 6, 11), 94, 1.8, 0.33),
+                26: ((0, 1, 7), 96, 2.2, 0.67),
+                29: ((0, 6, 12), 98, 2.0, 0.33),
             },
             channel=channel,
         )
 
     if key == "06_drukqs":
-        # E Octatonic (E4=64): piercing Aphex/Bogdan semitone & tritone stabs.
+        # E Octatonic (E4=64): erratic triplet stabs (3-against-2) cutting across braindance drums.
         return _poly_from_map(
             32,
             root=64,
             scale=SCALE_OCTATONIC,
             chords={
-                0: ((0, 1, 7), 96, 1.0),
-                5: ((0, 6, 7), 94, 0.8),
-                10: ((0, 6, 13), 96, 1.4),
-                16: ((0, 5, 6), 96, 1.0),
-                21: ((1, 6, 12), 94, 0.8),
-                26: ((0, 6, 11), 96, 1.5),
+                0: ((0, 1, 7), 96, 1.4, 0.00),
+                2: ((0, 6, 7), 92, 1.4, 0.67),
+                5: ((0, 6, 13), 94, 1.8, 0.33),
+                11: ((0, 5, 6), 94, 1.8, 0.25),
+                16: ((1, 6, 12), 96, 1.4, 0.18),
+                21: ((0, 6, 11), 94, 1.4, 0.33),
+                24: ((0, 1, 6), 96, 1.8, 0.00),
+                26: ((0, 6, 7), 94, 1.6, 0.67),
+                29: ((0, 6, 13), 96, 2.0, 0.33),
             },
             channel=channel,
         )
 
     if key == "07_rupture":
-        # Bb Locrian (Bb3=58): brutal industrial tritone/b2 slabs.
+        # Bb Locrian (Bb3=58): dragged, heavy off-grid industrial tritone slabs.
         return _poly_from_map(
             32,
             root=58,
             scale=SCALE_LOCRIAN,
             chords={
-                0: ((0, 6, 12), 100, 2.5),
-                10: ((0, 1, 6), 98, 1.8),
-                16: ((0, 6, 7), 100, 2.5),
-                24: ((1, 6, 13), 98, 3.0),
+                0: ((0, 6, 12), 100, 3.0, 0.20),
+                5: ((0, 1, 6), 96, 2.4, 0.33),
+                11: ((0, 6, 7), 98, 3.2, 0.25),
+                16: ((1, 6, 13), 100, 2.4, 0.00),
+                18: ((0, 6, 12), 96, 2.4, 0.67),
+                21: ((0, 1, 6), 98, 4.0, 0.33),
             },
             channel=channel,
         )
 
     if key == "08_dissolve":
-        # C Tritone Cell (C4=60): wide haunting closing pads on tritones & minor 9ths.
+        # C Tritone Cell (C4=60): wide, dragged triplet pads for a hypnotic closing.
         return _poly_from_map(
             32,
             root=60,
             scale=SCALE_TRITONE_CELL,
             chords={
-                0: ((0, 6, 13), 92, 7.0),
-                8: ((0, 6, 11), 90, 7.0),
-                16: ((0, 1, 7), 92, 7.0),
-                24: ((1, 6, 12), 90, 7.0),
+                0: ((0, 6, 13), 92, 5.0, 0.20),
+                5: ((0, 6, 11), 90, 5.2, 0.33),
+                11: ((0, 1, 7), 92, 5.0, 0.25),
+                18: ((1, 6, 12), 90, 5.4, 0.67),
+                24: ((0, 6, 13), 92, 6.2, 0.33),
             },
             channel=channel,
         )
 
     if key == "09_morphology":
-        # F# Locrian (F#3=54): cold sci-fi suspended tritone pads.
+        # F# Locrian (F#3=54): floating sci-fi triplet chords against electro pulse.
         return _poly_from_map(
             32,
             root=54,
             scale=SCALE_LOCRIAN,
             chords={
-                0: ((0, 6, 13), 94, 3.5),
-                10: ((0, 1, 6), 90, 1.8),
-                16: ((0, 6, 7), 94, 3.5),
-                24: ((0, 6, 11), 92, 3.0),
+                0: ((0, 6, 13), 94, 2.5, 0.00),
+                2: ((0, 1, 6), 90, 2.5, 0.67),
+                5: ((0, 6, 7), 92, 4.2, 0.33),
+                13: ((0, 6, 11), 92, 3.0, 0.25),
+                18: ((0, 5, 6), 94, 2.5, 0.67),
+                21: ((1, 6, 12), 92, 4.5, 0.33),
+                27: ((0, 6, 13), 92, 3.6, 0.25),
             },
             channel=channel,
         )
 
     if key == "10_autechre":
-        # G Octatonic (G3=55, 12-step polymetric dissonant clusters).
+        # G Octatonic (G3=55, 12-step polymetric off-grid clusters).
         return _poly_from_map(
             12,
             root=55,
             scale=SCALE_OCTATONIC,
             chords={
-                0: ((0, 1, 6), 94, 2.2),
-                5: ((0, 6, 7), 90, 1.5),
-                9: ((0, 5, 6), 92, 1.8),
+                0: ((0, 1, 6), 94, 2.2, 0.20),
+                3: ((0, 6, 7), 90, 2.0, 0.67),
+                7: ((0, 5, 6), 92, 2.4, 0.33),
             },
             channel=channel,
             resync_bars=8,
         )
 
     if key == "11_idioteque":
-        # C# Tritone Cell (C#4=61): stark 4-slab dissonant progression.
+        # C# Tritone Cell (C#4=61): dragged off-grid dissonant slabs.
         return _poly_from_map(
             32,
             root=61,
             scale=SCALE_TRITONE_CELL,
             chords={
-                0: ((0, 6, 7), 94, 6.0),
-                8: ((0, 1, 7), 92, 6.0),
-                16: ((0, 6, 13), 94, 6.0),
-                24: ((0, 6, 11), 92, 6.0),
+                0: ((0, 6, 7), 94, 5.2, 0.25),
+                6: ((0, 1, 7), 92, 5.2, 0.33),
+                13: ((0, 6, 13), 94, 5.2, 0.25),
+                21: ((0, 6, 11), 92, 5.2, 0.33),
+                27: ((1, 6, 12), 94, 4.2, 0.25),
             },
             channel=channel,
         )
 
-    # 12_bogner: D Hungarian (D4=62, 18 steps) — laboratory aug-4th / semitone clusters.
+    # 12_bogner: D Hungarian (D4=62, 18 steps) — laboratory triplet/off-grid clusters.
     return _poly_from_map(
         18,
         root=62,
         scale=SCALE_HUNGARIAN,
         chords={
-            0: ((0, 6, 13), 90, 3.0),
-            6: ((0, 5, 6), 88, 2.5),
-            12: ((0, 6, 11), 90, 3.0),
+            0: ((0, 6, 13), 90, 2.6, 0.15),
+            5: ((0, 5, 6), 88, 2.6, 0.33),
+            10: ((0, 6, 11), 90, 2.6, 0.67),
+            14: ((0, 1, 7), 88, 2.8, 0.25),
         },
         channel=channel,
     )
@@ -900,7 +933,7 @@ def mutate_synth_track(
     regenerate: bool = False,
     seed: int = 1312,
 ) -> SynthTrack:
-    """Mutate or regenerate ONLY the mono MS-5 track leaning on b2 (1) and tritone (6)."""
+    """Mutate or regenerate ONLY the mono MS-5 track with syncopation, triplets & b2/#4."""
     rng = random.Random(seed)
     out = synth.clone()
     length = len(out.steps)
@@ -908,6 +941,7 @@ def mutate_synth_track(
         return out
 
     dissonant_pool = tuple(sorted(set(out.scale) | {0, 1, 6, -1}))
+    triplet_offsets = (0.0, 0.0, 0.25, 0.33, 0.67)
 
     if regenerate:
         out.steps = [SynthStep() for _ in range(length)]
@@ -917,7 +951,7 @@ def mutate_synth_track(
                 notes=(out.root,), velocity=116, probability=1.0, gate_steps=0.75
             )
         motif = [0, 1, 6, rng.choice(dissonant_pool)]
-        riff_slots = [i for i in range(1, length) if (i % 16) in (2, 3, 6, 8, 10, 11, 14)]
+        riff_slots = [i for i in range(1, length) if (i % 16) in (2, 3, 5, 6, 8, 10, 11, 13, 14)]
         target_hits = max(6, min(len(riff_slots), round(length * rng.uniform(0.32, 0.44))))
         chosen = sorted(rng.sample(riff_slots, k=target_hits))
         for k, pos in enumerate(chosen):
@@ -929,11 +963,13 @@ def mutate_synth_track(
                     interval = rng.choice((-1, 1, 6, 7))
             note = max(28, min(72, out.root + interval))
             gate = 1.15 if (pos % 16 in (6, 8, 11, 24) and rng.random() < 0.45) else 0.70
+            micro = rng.choice(triplet_offsets)
             out.steps[pos] = SynthStep(
                 notes=(note,),
                 velocity=rng.randint(104, 116),
                 probability=1.0,
                 gate_steps=gate,
+                micro_offset=micro,
             )
         return out
 
@@ -945,9 +981,11 @@ def mutate_synth_track(
             continue
         s_step = out.steps[idx]
         if s_step.active:
-            action = rng.choice(("pitch", "pitch", "slide", "tritone"))
+            action = rng.choice(("pitch", "slide", "tritone", "triplet"))
             if action == "slide":
                 s_step.gate_steps = 1.15 if s_step.gate_steps < 1.0 else 0.70
+            elif action == "triplet":
+                s_step.micro_offset = rng.choice((0.0, 0.25, 0.33, 0.67))
             elif action == "tritone":
                 s_step.notes = (max(28, min(72, out.root + rng.choice((1, 6, 13, -1)))),)
             else:
@@ -960,6 +998,7 @@ def mutate_synth_track(
             s_step.velocity = rng.randint(104, 114)
             s_step.probability = 1.0
             s_step.gate_steps = rng.choice((0.60, 0.75, 1.15))
+            s_step.micro_offset = rng.choice(triplet_offsets)
 
     return out
 
@@ -971,7 +1010,7 @@ def mutate_poly_track(
     regenerate: bool = False,
     seed: int = 1312,
 ) -> SynthTrack:
-    """Mutate or regenerate ONLY the Poly D track using minor-2nd & tritone voicings."""
+    """Mutate or regenerate ONLY the Poly D track with triplet/off-grid dissonant voicings."""
     rng = random.Random(seed)
     out = poly.clone()
     length = len(out.steps)
@@ -985,17 +1024,26 @@ def mutate_poly_track(
 
     if regenerate:
         out.steps = [SynthStep() for _ in range(length)]
-        out.steps[0] = SynthStep(
-            notes=_make_dissonant_voicing(), velocity=94, probability=1.0, gate_steps=3.5
-        )
-        slots = [i for i in range(4, length) if (i % 16) in (6, 8, 10, 12, 14, 0)]
-        count = max(2, min(len(slots), round(length / 7)))
-        for pos in sorted(rng.sample(slots, k=count)):
+        # Build a quarter-note-triplet cell (0, 2+0.67, 5+0.33) + off-grid syncopations.
+        triplet_cells = [(0, 0.0), (2, 0.67), (5, 0.33)]
+        for step_i, micro in triplet_cells:
+            if step_i < length:
+                out.steps[step_i] = SynthStep(
+                    notes=_make_dissonant_voicing(),
+                    velocity=94,
+                    probability=1.0,
+                    gate_steps=2.4,
+                    micro_offset=micro,
+                )
+        extra_slots = [i for i in range(8, length) if (i % 16) in (2, 5, 6, 10, 11, 13)]
+        count = max(2, min(len(extra_slots), round(length / 7)))
+        for pos in sorted(rng.sample(extra_slots, k=count)):
             out.steps[pos] = SynthStep(
                 notes=_make_dissonant_voicing(),
                 velocity=rng.randint(88, 98),
                 probability=1.0,
-                gate_steps=rng.choice((1.2, 2.0, 3.5, 6.0)),
+                gate_steps=rng.choice((1.8, 2.4, 3.6, 5.0)),
+                micro_offset=rng.choice((0.20, 0.33, 0.67)),
             )
         return out
 
@@ -1003,7 +1051,8 @@ def mutate_poly_track(
     if active_indices:
         idx = rng.choice(active_indices)
         out.steps[idx].notes = _make_dissonant_voicing()
-        out.steps[idx].gate_steps = rng.choice((1.0, 1.8, 3.0, 5.5))
+        out.steps[idx].gate_steps = rng.choice((1.6, 2.4, 3.5, 5.0))
+        out.steps[idx].micro_offset = rng.choice((0.0, 0.20, 0.33, 0.67))
     return out
 
 

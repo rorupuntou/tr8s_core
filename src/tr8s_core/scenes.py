@@ -51,6 +51,7 @@ def _synth_to_dict(synth: SynthTrack | None) -> dict[str, Any] | None:
                 "velocity": s.velocity,
                 "probability": s.probability,
                 "gate_steps": s.gate_steps,
+                "micro_offset": s.micro_offset,
             }
             for s in synth.steps
         ],
@@ -71,6 +72,7 @@ def _synth_from_dict(
             velocity=max(0, min(127, int(s.get("velocity", 100)))),
             probability=max(0.0, min(1.0, float(s.get("probability", 1.0)))),
             gate_steps=max(0.1, min(8.0, float(s.get("gate_steps", 0.65)))),
+            micro_offset=max(-0.45, min(0.95, float(s.get("micro_offset", 0.0)))),
         )
         for s in raw_synth.get("steps", [])
     ]
@@ -110,6 +112,7 @@ def pattern_to_dict(pattern: Pattern) -> dict[str, Any]:
                         "probability": s.probability,
                         "ratchet": s.ratchet,
                         "flam": s.flam,
+                        "micro_offset": s.micro_offset,
                         "cc_locks": dict(s.cc_locks),
                     }
                     for s in tr.steps
@@ -151,6 +154,7 @@ def pattern_from_dict(data: dict[str, Any]) -> Pattern:
                 probability=max(0.0, min(1.0, float(s.get("probability", 1.0)))),
                 ratchet=max(1, min(4, int(s.get("ratchet", 1)))),
                 flam=bool(s.get("flam", False)),
+                micro_offset=max(-0.45, min(0.95, float(s.get("micro_offset", 0.0)))),
                 cc_locks={
                     str(k): max(0, min(127, int(v))) for k, v in s.get("cc_locks", {}).items()
                 },

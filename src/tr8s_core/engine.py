@@ -690,11 +690,18 @@ class SequencerEngine:
 
         hit_base_ns = step_time_ns + swing_offset_ns
         step_in_bar = step_index % 16
-        in_auto_fill = (
-            self._auto_fill_bars > 0
-            and self._section in ("groove", "peak")
-            and (self._current_bar % self._auto_fill_bars == 0)
-            and step_in_bar >= 12
+        transition_pending = self._pending_scene is not None or self._pending_section in (
+            "pulse",
+            "groove",
+            "peak",
+        )
+        in_auto_fill = step_in_bar >= 12 and (
+            (
+                self._auto_fill_bars > 0
+                and self._section in ("groove", "peak")
+                and (self._current_bar % self._auto_fill_bars == 0)
+            )
+            or (transition_pending and self._section not in ("pad", "bass"))
         )
         vel_scale = (
             min(0.94, self._velocity_scale * 1.08)
@@ -736,6 +743,9 @@ class SequencerEngine:
                 continue
 
             note = self._map.note_for(inst)
+            step_hit_ns = max(
+                step_time_ns, hit_base_ns + round(step.micro_offset * step_duration_ns)
+            )
 
             # Dispatch step-locks with EventPriority.CC right before NOTE_ON.
             if self._cc_automation:
@@ -748,7 +758,7 @@ class SequencerEngine:
                     def _send_lock(c: int = ch, cc: int = cc_num, v: int = cc_val) -> None:
                         self._midi_out.send_cc(c, cc, v)
 
-                    self.clock.schedule(hit_base_ns, EventPriority.CC, _send_lock)
+                    self.clock.schedule(step_hit_ns, EventPriority.CC, _send_lock)
 
             ratchet = max(1, min(4, step.ratchet))
             sub_dur_ns = max(4_000_000, step_duration_ns // ratchet)
@@ -756,14 +766,14 @@ class SequencerEngine:
             base_vel = max(16, min(127, round(step.velocity * vel_scale)))
 
             for r in range(ratchet):
-                on_ns = hit_base_ns + (r * sub_dur_ns)
+                on_ns = step_hit_ns + (r * sub_dur_ns)
                 off_ns = on_ns + gate_ns
                 # Subtle velocity decay on rapid ratchet repeats for electro groove.
                 vel = max(16, round(base_vel * (1.0 - 0.14 * r)))
                 self._schedule_note(ch, note, vel, on_ns, off_ns)
 
             if step.flam and ratchet == 1:
-                flam_on = hit_base_ns + min(FLAM_OFFSET_NS, step_duration_ns // 3)
+                flam_on = step_hit_ns + min(FLAM_OFFSET_NS, step_duration_ns // 3)
                 flam_off = flam_on + max(2_000_000, gate_ns // 2)
                 flam_vel = max(16, round(base_vel * 0.58))
                 self._schedule_note(ch, note, flam_vel, flam_on, flam_off)
@@ -834,10 +844,11 @@ class SequencerEngine:
         if effective_prob < 1.0 and self._rng.random() > effective_prob:
             return
 
+        on_ns = max(0, hit_base_ns + round(s_step.micro_offset * step_duration_ns))
         gate_ns = max(12_000_000, round(s_step.gate_steps * step_duration_ns))
         vel = max(16, min(127, round(s_step.velocity * vel_scale)))
         for note in s_step.notes:
-            self._schedule_note(synth.channel, note, vel, hit_base_ns, hit_base_ns + gate_ns)
+            self._schedule_note(synth.channel, note, vel, on_ns, on_ns + gate_ns)
 
     def _schedule_note(
         self,
