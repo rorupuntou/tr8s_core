@@ -19,3 +19,6 @@ handoff_*.md
 
 # Recorded WAV jams
 recordings/
+
+# Local batch-generated procedural packs
+scenes/gen_*.json
