@@ -13,6 +13,7 @@ from tr8s_core.commands import (
     AdjustBpm,
     AdjustDensity,
     Command,
+    GenerateAcidScene,
     LoadArchetype,
     Mutate,
     MutateAcid,
@@ -63,6 +64,7 @@ from tr8s_core.patterns import (
     SectionName,
     SynthTrack,
     build_archetype,
+    generate_acid_track,
     mutate_acid_track,
     mutate_pattern,
     mutate_poly_track,
@@ -373,6 +375,26 @@ class SequencerEngine:
         elif isinstance(cmd, TriggerFillNow):
             self._fill_steps_remaining = 4
             self._status = "FILL NOW (instant 4-step roll!)"
+
+        elif isinstance(cmd, GenerateAcidScene):
+            synth_ch = self._pattern.synth.channel if self._pattern.synth is not None else None
+            poly_ch = self._pattern.poly.channel if self._pattern.poly is not None else None
+            acid_ch = self._pattern.acid.channel if self._pattern.acid is not None else None
+            next_pat = generate_acid_track(
+                seed=cmd.seed,
+                style=cmd.style,
+                synth_channel=synth_ch,
+                poly_channel=poly_ch,
+                acid_channel=acid_ch,
+            )
+            if next_pat.synth is not None and self._pattern.synth is not None:
+                next_pat.synth.muted = self._pattern.synth.muted
+            if next_pat.poly is not None and self._pattern.poly is not None:
+                next_pat.poly.muted = self._pattern.poly.muted
+            if next_pat.acid is not None and self._pattern.acid is not None:
+                next_pat.acid.muted = self._pattern.acid.muted
+            self._pending_scene = next_pat
+            self._status = f"Generated '{next_pat.name}' ({next_pat.bpm:.1f} BPM) -> next bar"
 
         elif isinstance(cmd, Undo):
             if not self._undo_stack:

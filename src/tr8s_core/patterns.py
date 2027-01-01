@@ -4297,3 +4297,117 @@ def mutate_pattern(
             )
 
     return mutated
+
+
+ACID_GEN_STYLES: tuple[str, ...] = (
+    "chicago",
+    "warehouse",
+    "detroit",
+    "tribal",
+    "breakbeat",
+    "poly303",
+    "rave",
+    "sub",
+)
+
+
+def generate_acid_track(
+    seed: int | None = None,
+    *,
+    style: str | None = None,
+    synth_channel: int | None = 0,
+    poly_channel: int | None = 14,
+    acid_channel: int | None = 1,
+) -> Pattern:
+    """Procedurally generate a complete, cohesive Acid club track (TR-8S + TD-3 + MS-5 + Poly D).
+
+    Every call with a fresh seed builds a distinct, key-locked, groove-safe Acid track with
+    real 303 Accents (`vel >= 100`) and Slides (`gate > 1.0`), ready for instant live queueing.
+    """
+    actual_seed = seed if seed is not None else random.SystemRandom().randint(1, 999_999)
+    rng = random.Random(actual_seed)
+
+    chosen_style = (
+        style.lower()
+        if (style is not None and style.lower() in ACID_GEN_STYLES)
+        else rng.choice(ACID_GEN_STYLES)
+    )
+
+    bpm_ranges: dict[str, tuple[float, float]] = {
+        "chicago": (125.0, 128.0),
+        "warehouse": (129.0, 133.0),
+        "detroit": (130.0, 134.0),
+        "tribal": (127.0, 130.0),
+        "breakbeat": (129.0, 133.0),
+        "poly303": (128.0, 132.0),
+        "rave": (132.0, 136.0),
+        "sub": (124.0, 127.0),
+    }
+    lo_bpm, hi_bpm = bpm_ranges[chosen_style]
+    bpm = round(rng.uniform(lo_bpm, hi_bpm), 1)
+    swing = round(rng.uniform(0.51, 0.56), 2)
+
+    root_bass = rng.choice((34, 36, 37, 38, 40, 41, 42, 43, 45))
+    scale = rng.choice(
+        (SCALE_PHRYGIAN, SCALE_LOCRIAN, SCALE_TRITONE_CELL, SCALE_OCTATONIC, SCALE_HUNGARIAN)
+    )
+
+    # Start from a clean 32-step empty drum scaffold and synthesize a rich club rhythm.
+    pat = Pattern(
+        name=f"gen_{chosen_style}_{actual_seed % 10000:04d}",
+        seed=actual_seed,
+        bpm=bpm,
+        swing=swing,
+        tracks=_empty_tracks(32),
+        lfos=[
+            LfoSpec(
+                instrument=rng.choice((Instrument.OH, Instrument.CH, Instrument.RS)),
+                param="decay",
+                waveform=rng.choice(("sine", "tri")),
+                period_steps=rng.choice((16, 24, 32)),
+                center=46,
+                depth=16,
+            )
+        ],
+    )
+    _regenerate_drums(pat, rng)
+
+    if acid_channel is not None:
+        base_acid = SynthTrack(
+            name="TD-3",
+            channel=acid_channel,
+            steps=[SynthStep() for _ in range(32)],
+            root=root_bass,
+            scale=scale,
+        )
+        pat.acid = mutate_acid_track(base_acid, regenerate=True, seed=actual_seed ^ 0x3030)
+        if chosen_style == "poly303" and pat.acid.length != 12:
+            pat.acid.resize(12)
+            pat.acid.resync_bars = 4
+
+    if synth_channel is not None:
+        pat.synth = _synth_from_map(
+            32,
+            root=root_bass,
+            scale=scale,
+            hits={
+                0: (0, 112, 1.0, 1.45),
+                rng.choice((6, 8, 10)): (rng.choice((1, 6, 7)), 104, 1.0, 1.05),
+                16: (0, 112, 1.0, 1.45),
+                rng.choice((24, 26, 28)): (rng.choice((1, 6, -1)), 106, 1.0, 1.15),
+            },
+            channel=synth_channel,
+        )
+
+    if poly_channel is not None:
+        poly_root = min(54, root_bass + 12)
+        base_poly = SynthTrack(
+            name="Poly",
+            channel=poly_channel,
+            steps=[SynthStep() for _ in range(32)],
+            root=poly_root,
+            scale=scale,
+        )
+        pat.poly = mutate_poly_track(base_poly, regenerate=True, seed=actual_seed ^ 0x5A5A)
+
+    return pat

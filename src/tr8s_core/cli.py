@@ -20,6 +20,7 @@ from tr8s_core.commands import (
     AdjustBpm,
     AdjustDensity,
     Command,
+    GenerateAcidScene,
     LoadArchetype,
     Mutate,
     MutateAcid,
@@ -69,9 +70,16 @@ from tr8s_core.midi_in import (
     resolve_input_port_name,
 )
 from tr8s_core.midi_out import MidiOut, list_output_ports
-from tr8s_core.patterns import ARCHETYPE_NAMES, INSTRUMENT_ORDER, SECTION_NAMES, build_archetype
+from tr8s_core.patterns import (
+    ACID_GEN_STYLES,
+    ARCHETYPE_NAMES,
+    INSTRUMENT_ORDER,
+    SECTION_NAMES,
+    build_archetype,
+    generate_acid_track,
+)
 from tr8s_core.recorder import DEFAULT_RECORDINGS_DIR, AudioRecorder
-from tr8s_core.scenes import DEFAULT_SCENES_DIR, list_scenes
+from tr8s_core.scenes import DEFAULT_SCENES_DIR, list_scenes, save_scene
 from tr8s_core.tr8s_map import DEFAULT_PORT_HINT, Instrument, load_tr8s_map
 
 # 16-step broken electro pulse (132 BPM, Client_03 / Drexciya lineage).
@@ -188,6 +196,9 @@ def parse_colon_command(
             return TogglePartB(regenerate=regen), None, False
         if verb == "fillnow":
             return TriggerFillNow(), None, False
+        if verb == "gen":
+            style = args[0].lower() if args else None
+            return GenerateAcidScene(style=style), None, False
         if verb == "undo":
             return Undo(), None, False
         if verb == "reset":
@@ -315,8 +326,8 @@ def render_dashboard(
             f"[-/+] BPM  [,/.] Den  [c] CC{_ANSI_RESET}",
             f"{_ANSI_DIM}[w] Pad  [e] Bass  [r] Pulse  [t] Groove  [y] Peak  [u] Break  "
             f"[B] New Part  [K] Cut  [F] Fill  [L] BPM Lock{_ANSI_RESET}",
-            f"{_ANSI_DIM}[a/A] Track  [i/I] TR-8S  [j/J] TD-3  [n/N] MS-5  [p/P] Poly  "
-            f"[m/M] All  [z] Undo  [x] Reset  [R] Rec  [:] Cmd{_ANSI_RESET}",
+            f"{_ANSI_DIM}[a/A] Track  [G] Gen Acid  [i/I] TR-8S  [j/J] TD-3  [p/P] Poly  "
+            f"[m/M] All  [z] Undo  [x] Reset  [s] Save  [R] Rec  [:] Cmd{_ANSI_RESET}",
         ]
     )
 
@@ -889,6 +900,8 @@ def _cmd_run(args: argparse.Namespace) -> int:
                     engine.submit(LoadArchetype(ARCHETYPE_NAMES[arch_idx]))
                 elif ch == "g":
                     engine.submit(TriggerMacro("scatter_burst"))
+                elif ch == "G":
+                    engine.submit(GenerateAcidScene())
                 elif ch == "h":
                     engine.submit(TriggerMacro("scatter_off"))
                 elif ch == "f":
@@ -1163,7 +1176,40 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_MIDI_IN_HINT,
         help=f"Substring to match MIDI input port (default: {DEFAULT_MIDI_IN_HINT!r}).",
     )
+
+    gen_pack = sub.add_parser(
+        "gen-pack",
+        help="Batch-generate a pack of fresh Acid scenes as JSON files into scenes/.",
+    )
+    gen_pack.add_argument(
+        "--count",
+        type=int,
+        default=16,
+        help="Number of Acid scenes to generate (default: 16).",
+    )
+    gen_pack.add_argument(
+        "--style",
+        choices=ACID_GEN_STYLES,
+        default=None,
+        help="Optional specific Acid sub-style (default: random mix).",
+    )
+    gen_pack.add_argument(
+        "--scenes-dir",
+        type=str,
+        default=str(DEFAULT_SCENES_DIR),
+        help="Output directory for generated JSON scenes (default: scenes).",
+    )
     return parser
+
+
+def _cmd_gen_pack(args: argparse.Namespace) -> int:
+    out_dir = Path(args.scenes_dir)
+    count = max(1, min(64, int(args.count)))
+    for i in range(count):
+        pat = generate_acid_track(style=args.style)
+        saved = save_scene(pat, pat.name, scenes_dir=out_dir)
+        print(f"[{i + 1:02d}/{count:02d}] {saved} ({pat.bpm:.1f} BPM)")
+    return 0
 
 
 def _cmd_beatstep_test(args: argparse.Namespace) -> int:
@@ -1204,6 +1250,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_poly_ping(args)
     if args.command == "beatstep-test":
         return _cmd_beatstep_test(args)
+    if args.command == "gen-pack":
+        return _cmd_gen_pack(args)
     if args.command == "run":
         return _cmd_run(args)
     return 2

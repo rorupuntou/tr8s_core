@@ -9,6 +9,7 @@ from tr8s_core.patterns import (
     LEGACY_ARCHETYPE_NAMES,
     build_archetype,
     euclidean,
+    generate_acid_track,
     mutate_pattern,
 )
 from tr8s_core.scenes import list_scenes, load_scene, save_scene
@@ -105,3 +106,17 @@ def test_scene_rejects_unsafe_name(tmp_path: Path) -> None:
     pat = build_archetype("01_boot")
     with pytest.raises(ValueError, match="Invalid scene name"):
         save_scene(pat, "../escape", scenes_dir=tmp_path)
+
+
+def test_procedural_acid_generator_builds_distinct_valid_tracks() -> None:
+    seen_names: set[str] = set()
+    for i in range(16):
+        pat = generate_acid_track(seed=7000 + i)
+        assert pat.name.startswith("gen_")
+        assert pat.name not in seen_names
+        seen_names.add(pat.name)
+        assert 124.0 <= pat.bpm <= 136.0
+        assert pat.tracks[Instrument.BD].steps[0].active is True
+        assert pat.acid is not None and pat.acid.steps[0].active is True
+        assert pat.poly is not None and any(s.active for s in pat.poly.steps)
+        assert pat.synth is not None and pat.synth.steps[0].active is True

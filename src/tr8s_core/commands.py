@@ -298,6 +298,14 @@ class TriggerFillNow:
     """Trigger an immediate bar-end drum turnaround fill on the current bar."""
 
 
+@dataclass(frozen=True, slots=True)
+class GenerateAcidScene:
+    """Procedurally generate a brand-new complete Acid track and queue it for the next bar."""
+
+    style: str | None = None
+    seed: int | None = None
+
+
 type Command = (
     TogglePlay
     | ToggleCCAutomation
@@ -314,6 +322,7 @@ type Command = (
     | MutateDrums
     | TogglePartB
     | TriggerFillNow
+    | GenerateAcidScene
     | Undo
     | ResetArchetype
     | LoadArchetype
