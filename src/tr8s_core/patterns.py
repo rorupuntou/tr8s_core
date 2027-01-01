@@ -35,7 +35,7 @@ FM_PERC_INSTRUMENTS: tuple[Instrument, ...] = (
     Instrument.RS,
 )
 
-# Active 8-track Acid live set (cycled by a/A and BeatStep Pad 16, 125 -> 131 BPM).
+# Active 16-track Acid live set (cycled by a/A and BeatStep Pad 8, 125 -> 135 BPM).
 ARCHETYPE_NAMES: tuple[str, ...] = (
     "01_acid_house",
     "02_acid_jack",
@@ -45,6 +45,14 @@ ARCHETYPE_NAMES: tuple[str, ...] = (
     "06_acid_rave",
     "07_acid_electro",
     "08_acid_sub",
+    "09_acid_midnight",
+    "10_acid_warehouse",
+    "11_acid_tribal",
+    "12_acid_303_poly",
+    "13_acid_detroit",
+    "14_acid_scream",
+    "15_acid_broken",
+    "16_acid_2027",
 )
 
 # Legacy 12-track electro/IDM set (hidden from main cycle, still loadable via `:arch <name>`).
@@ -491,12 +499,33 @@ def build_synth_for_archetype(name: str, *, channel: int = 0) -> SynthTrack:
             channel=channel,
         )
 
-    if key in ("04_acid_hypno", "05_acid_break", "06_acid_rave", "08_acid_sub"):
+    if key in (
+        "04_acid_hypno",
+        "05_acid_break",
+        "06_acid_rave",
+        "08_acid_sub",
+        "09_acid_midnight",
+        "10_acid_warehouse",
+        "11_acid_tribal",
+        "12_acid_303_poly",
+        "13_acid_detroit",
+        "14_acid_scream",
+        "15_acid_broken",
+        "16_acid_2027",
+    ):
         spec_map: dict[str, tuple[int, tuple[int, ...]]] = {
             "04_acid_hypno": (41, SCALE_TRITONE_CELL),
             "05_acid_break": (40, SCALE_OCTATONIC),
             "06_acid_rave": (43, SCALE_PHRYGIAN),
             "08_acid_sub": (38, SCALE_HUNGARIAN),
+            "09_acid_midnight": (42, SCALE_PHRYGIAN),
+            "10_acid_warehouse": (43, SCALE_LOCRIAN),
+            "11_acid_tribal": (45, SCALE_TRITONE_CELL),
+            "12_acid_303_poly": (37, SCALE_OCTATONIC),
+            "13_acid_detroit": (38, SCALE_PHRYGIAN),
+            "14_acid_scream": (40, SCALE_LOCRIAN),
+            "15_acid_broken": (34, SCALE_OCTATONIC),
+            "16_acid_2027": (36, SCALE_TRITONE_CELL),
         }
         r, sc = spec_map[key]
         return _synth_from_map(
@@ -952,6 +981,110 @@ def build_poly_for_archetype(name: str, *, channel: int = 14) -> SynthTrack:
             },
             channel=channel,
         )
+
+    if key in (
+        "09_acid_midnight",
+        "10_acid_warehouse",
+        "11_acid_tribal",
+        "12_acid_303_poly",
+        "13_acid_detroit",
+        "14_acid_scream",
+        "15_acid_broken",
+        "16_acid_2027",
+    ):
+        poly_specs: dict[
+            str,
+            tuple[int, tuple[int, ...], dict[int, tuple[tuple[int, ...], int, float, float]]],
+        ] = {
+            "09_acid_midnight": (
+                54,
+                SCALE_PHRYGIAN,
+                {
+                    0: ((0, 6, 13), 92, 3.2, 0.00),
+                    10: ((0, 1, 7), 88, 2.0, 0.00),
+                    16: ((0, 6, 11), 92, 3.2, 0.00),
+                    26: ((1, 6, 12), 90, 2.4, 0.00),
+                },
+            ),
+            "10_acid_warehouse": (
+                55,
+                SCALE_LOCRIAN,
+                {
+                    0: ((-12, -6, 1), 94, 4.2, 0.00),
+                    12: ((-12, -11, -5), 90, 2.5, 0.00),
+                    16: ((-12, -6, -1), 94, 4.2, 0.00),
+                    28: ((-11, -6, 0), 92, 2.5, 0.00),
+                },
+            ),
+            "11_acid_tribal": (
+                57,
+                SCALE_TRITONE_CELL,
+                {
+                    0: ((-12, -6, -5), 92, 1.4, 0.00),
+                    6: ((-12, -11, -6), 90, 1.2, 0.00),
+                    14: ((-12, -6, 1), 92, 1.8, 0.00),
+                    22: ((-12, -5, 1), 90, 1.4, 0.00),
+                    27: ((-11, -6, -1), 92, 1.6, 0.00),
+                },
+            ),
+            "12_acid_303_poly": (
+                49,
+                SCALE_OCTATONIC,
+                {
+                    0: ((0, 6, 7), 92, 2.0, 0.00),
+                    9: ((0, 1, 6), 88, 1.8, 0.00),
+                    18: ((0, 6, 13), 92, 2.4, 0.00),
+                    27: ((0, 5, 6), 90, 2.0, 0.00),
+                },
+            ),
+            "13_acid_detroit": (
+                50,
+                SCALE_PHRYGIAN,
+                {
+                    0: ((0, 6, 11), 94, 1.8, 0.00),
+                    6: ((0, 1, 7), 90, 1.4, 0.00),
+                    12: ((0, 6, 13), 92, 2.2, 0.00),
+                    18: ((1, 6, 12), 92, 1.8, 0.00),
+                    26: ((0, 7, 13), 94, 2.4, 0.00),
+                },
+            ),
+            "14_acid_scream": (
+                52,
+                SCALE_LOCRIAN,
+                {
+                    0: ((0, 6, 12), 96, 1.5, 0.00),
+                    4: ((0, 1, 6), 92, 1.2, 0.00),
+                    10: ((0, 6, 13), 96, 1.6, 0.00),
+                    16: ((0, 6, 12), 96, 1.5, 0.00),
+                    22: ((1, 6, 11), 94, 1.6, 0.00),
+                    28: ((0, 5, 6), 94, 1.8, 0.00),
+                },
+            ),
+            "15_acid_broken": (
+                46,
+                SCALE_OCTATONIC,
+                {
+                    0: ((0, 6, 13), 94, 2.4, 0.00),
+                    7: ((0, 1, 7), 90, 1.6, 0.00),
+                    16: ((0, 6, 11), 94, 2.4, 0.00),
+                    23: ((1, 6, 12), 92, 2.0, 0.00),
+                },
+            ),
+            "16_acid_2027": (
+                48,
+                SCALE_TRITONE_CELL,
+                {
+                    0: ((0, 6, 13), 96, 2.2, 0.00),
+                    6: ((0, 1, 7), 92, 1.4, 0.00),
+                    10: ((0, 6, 11), 94, 2.2, 0.00),
+                    16: ((0, 7, 13), 96, 2.2, 0.00),
+                    22: ((1, 6, 12), 94, 1.6, 0.00),
+                    26: ((0, 6, 13), 96, 2.8, 0.00),
+                },
+            ),
+        }
+        p_root, p_scale, p_chords = poly_specs[key]
+        return _poly_from_map(32, root=p_root, scale=p_scale, chords=p_chords, channel=channel)
 
     if key == "01_boot":
         # C Tritone Cell (C3=48), 64 steps (4 bars): half-note triplets (0 -> 5.33 -> 10.67).
@@ -1658,6 +1791,253 @@ def build_acid_for_archetype(name: str, *, channel: int = 1) -> SynthTrack:
                 25: (7, 84, 1.0, 0.60),
                 28: (12, 122, 1.0, 1.18),
                 29: (6, 84, 1.0, 0.55),
+            },
+            channel=channel,
+        )
+
+    if key == "09_acid_midnight":
+        # Acid Midnight (F#2=42, 32 steps): dark midnight tension with sweeping octave slides.
+        return _acid_from_map(
+            32,
+            root=42,
+            scale=SCALE_PHRYGIAN,
+            hits={
+                0: (0, 124, 1.0, 0.50),
+                2: (1, 84, 1.0, 1.18),
+                3: (0, 82, 1.0, 0.48),
+                4: (12, 122, 1.0, 1.18),
+                5: (13, 84, 1.0, 0.50),
+                7: (6, 120, 1.0, 0.50),
+                8: (0, 82, 1.0, 0.50),
+                10: (12, 122, 1.0, 1.18),
+                11: (18, 124, 1.0, 0.55),
+                13: (13, 84, 1.0, 1.18),
+                14: (12, 82, 1.0, 0.50),
+                15: (6, 118, 1.0, 0.50),
+                16: (0, 124, 1.0, 0.50),
+                18: (6, 84, 1.0, 1.18),
+                19: (7, 82, 1.0, 0.50),
+                21: (12, 122, 1.0, 1.18),
+                22: (13, 120, 1.0, 0.50),
+                24: (0, 82, 1.0, 0.50),
+                26: (12, 122, 1.0, 1.18),
+                27: (18, 124, 1.0, 1.18),
+                28: (19, 124, 1.0, 0.55),
+                30: (12, 84, 1.0, 1.18),
+                31: (1, 118, 1.0, 0.50),
+            },
+            channel=channel,
+        )
+
+    if key == "10_acid_warehouse":
+        # Acid Warehouse (G2=43, 16 steps): relentless Berlin/Detroit warehouse 16-step burner.
+        return _acid_from_map(
+            16,
+            root=43,
+            scale=SCALE_LOCRIAN,
+            hits={
+                0: (0, 124, 1.0, 0.50),
+                1: (0, 82, 1.0, 0.45),
+                2: (1, 120, 1.0, 1.18),
+                3: (6, 84, 1.0, 0.50),
+                4: (0, 82, 1.0, 0.45),
+                5: (12, 122, 1.0, 0.50),
+                6: (13, 124, 1.0, 1.18),
+                7: (12, 84, 1.0, 0.50),
+                8: (0, 82, 1.0, 0.45),
+                10: (6, 120, 1.0, 1.18),
+                11: (18, 124, 1.0, 0.55),
+                13: (12, 84, 1.0, 1.18),
+                14: (6, 82, 1.0, 0.50),
+                15: (1, 120, 1.0, 0.50),
+            },
+            channel=channel,
+        )
+
+    if key == "11_acid_tribal":
+        # Acid Tribal (A2=45, 32 steps): funky syncopated 303 locking with polyrhythmic toms.
+        return _acid_from_map(
+            32,
+            root=45,
+            scale=SCALE_TRITONE_CELL,
+            hits={
+                0: (0, 122, 1.0, 0.50),
+                3: (6, 120, 1.0, 1.18),
+                4: (7, 84, 1.0, 0.50),
+                6: (0, 82, 1.0, 0.48),
+                9: (12, 124, 1.0, 1.18),
+                10: (13, 84, 1.0, 0.50),
+                12: (0, 82, 1.0, 0.48),
+                14: (1, 118, 1.0, 1.18),
+                15: (0, 82, 1.0, 0.48),
+                16: (0, 122, 1.0, 0.50),
+                19: (12, 122, 1.0, 0.50),
+                21: (6, 84, 1.0, 1.18),
+                22: (7, 82, 1.0, 0.50),
+                24: (0, 82, 1.0, 0.50),
+                26: (18, 124, 1.0, 1.18),
+                27: (12, 84, 1.0, 0.50),
+                29: (6, 120, 1.0, 1.18),
+                30: (1, 84, 1.0, 0.50),
+            },
+            channel=channel,
+        )
+
+    if key == "12_acid_303_poly":
+        # Acid 303 Poly (C#2=37, 12-step polymetric 303 spinning over 4/4 drums!).
+        return _acid_from_map(
+            12,
+            root=37,
+            scale=SCALE_OCTATONIC,
+            hits={
+                0: (0, 124, 1.0, 0.50),
+                1: (0, 82, 1.0, 0.45),
+                2: (12, 122, 1.0, 1.18),
+                3: (13, 84, 1.0, 0.50),
+                4: (6, 120, 1.0, 1.18),
+                5: (7, 84, 1.0, 0.50),
+                6: (0, 82, 1.0, 0.48),
+                8: (12, 124, 1.0, 1.18),
+                9: (18, 124, 1.0, 0.55),
+                10: (13, 84, 1.0, 1.18),
+                11: (6, 118, 1.0, 0.50),
+            },
+            channel=channel,
+            resync_bars=4,
+        )
+
+    if key == "13_acid_detroit":
+        # Acid Detroit (D2=38, 32 steps): fast electro-acid lead with punchy octave pops.
+        return _acid_from_map(
+            32,
+            root=38,
+            scale=SCALE_PHRYGIAN,
+            hits={
+                0: (0, 124, 1.0, 0.50),
+                2: (12, 84, 1.0, 0.45),
+                3: (13, 122, 1.0, 1.18),
+                4: (12, 84, 1.0, 0.48),
+                6: (6, 120, 1.0, 0.50),
+                8: (0, 82, 1.0, 0.48),
+                10: (1, 118, 1.0, 1.18),
+                11: (0, 82, 1.0, 0.48),
+                12: (12, 124, 1.0, 1.18),
+                14: (18, 124, 1.0, 0.50),
+                15: (12, 84, 1.0, 0.48),
+                16: (0, 124, 1.0, 0.50),
+                18: (0, 82, 1.0, 0.45),
+                19: (6, 120, 1.0, 1.18),
+                20: (7, 84, 1.0, 0.48),
+                22: (12, 122, 1.0, 1.18),
+                23: (13, 124, 1.0, 0.50),
+                25: (6, 84, 1.0, 1.18),
+                26: (1, 82, 1.0, 0.50),
+                28: (12, 122, 1.0, 0.50),
+                30: (18, 124, 1.0, 1.18),
+                31: (13, 120, 1.0, 0.50),
+            },
+            channel=channel,
+        )
+
+    if key == "14_acid_scream":
+        # Acid Scream (E2=40, 32 steps): peak-time high-octave screaming 303 madness.
+        return _acid_from_map(
+            32,
+            root=40,
+            scale=SCALE_LOCRIAN,
+            hits={
+                0: (0, 124, 1.0, 0.48),
+                1: (12, 120, 1.0, 0.45),
+                2: (13, 124, 1.0, 1.18),
+                3: (18, 124, 1.0, 0.50),
+                4: (12, 84, 1.0, 0.48),
+                6: (18, 124, 1.0, 1.18),
+                7: (19, 124, 1.0, 0.50),
+                8: (12, 84, 1.0, 0.48),
+                9: (6, 120, 1.0, 1.18),
+                10: (12, 84, 1.0, 0.48),
+                12: (13, 124, 1.0, 1.18),
+                13: (18, 124, 1.0, 0.50),
+                15: (12, 84, 1.0, 0.48),
+                16: (0, 124, 1.0, 0.48),
+                18: (12, 122, 1.0, 1.18),
+                19: (18, 124, 1.0, 1.18),
+                20: (24, 124, 1.0, 0.52),
+                22: (18, 84, 1.0, 1.18),
+                23: (13, 122, 1.0, 0.50),
+                24: (12, 84, 1.0, 0.48),
+                26: (6, 120, 1.0, 1.18),
+                27: (12, 84, 1.0, 0.48),
+                28: (18, 124, 1.0, 1.18),
+                29: (19, 124, 1.0, 0.50),
+                31: (13, 122, 1.0, 0.50),
+            },
+            channel=channel,
+        )
+
+    if key == "15_acid_broken":
+        # Acid Broken (Bb1=34, 32 steps): gritty sub-to-scream broken-beat acid.
+        return _acid_from_map(
+            32,
+            root=34,
+            scale=SCALE_OCTATONIC,
+            hits={
+                0: (0, 124, 1.0, 0.55),
+                3: (12, 122, 1.0, 1.18),
+                4: (15, 84, 1.0, 0.50),
+                6: (6, 120, 1.0, 1.18),
+                7: (7, 84, 1.0, 0.50),
+                10: (18, 124, 1.0, 1.18),
+                11: (12, 84, 1.0, 0.50),
+                13: (1, 120, 1.0, 1.18),
+                14: (0, 82, 1.0, 0.50),
+                16: (0, 124, 1.0, 0.55),
+                19: (12, 84, 1.0, 1.18),
+                20: (13, 122, 1.0, 0.50),
+                22: (6, 84, 1.0, 1.18),
+                24: (0, 82, 1.0, 0.50),
+                26: (12, 124, 1.0, 1.18),
+                27: (18, 124, 1.0, 1.18),
+                28: (15, 84, 1.0, 0.50),
+                30: (6, 120, 1.0, 1.18),
+                31: (1, 118, 1.0, 0.50),
+            },
+            channel=channel,
+        )
+
+    if key == "16_acid_2027":
+        # Acid 2027 (C2=36, 32 steps): New Year 2027 anthem climbing through b2/#4 to +24 peak!
+        return _acid_from_map(
+            32,
+            root=36,
+            scale=SCALE_TRITONE_CELL,
+            hits={
+                0: (0, 124, 1.0, 0.50),
+                1: (0, 82, 1.0, 0.45),
+                2: (12, 122, 1.0, 1.18),
+                3: (13, 124, 1.0, 0.50),
+                4: (0, 82, 1.0, 0.48),
+                6: (6, 120, 1.0, 1.18),
+                7: (7, 84, 1.0, 0.50),
+                8: (12, 122, 1.0, 0.50),
+                10: (13, 124, 1.0, 1.18),
+                11: (18, 124, 1.0, 0.55),
+                13: (12, 84, 1.0, 1.18),
+                14: (6, 82, 1.0, 0.50),
+                15: (1, 120, 1.0, 0.50),
+                16: (0, 124, 1.0, 0.50),
+                18: (12, 122, 1.0, 1.18),
+                19: (13, 84, 1.0, 0.50),
+                20: (18, 124, 1.0, 1.18),
+                21: (19, 124, 1.0, 0.50),
+                23: (12, 84, 1.0, 0.50),
+                24: (18, 124, 1.0, 1.18),
+                25: (19, 84, 1.0, 0.50),
+                26: (24, 124, 1.0, 1.18),
+                27: (25, 124, 1.0, 0.55),
+                29: (18, 122, 1.0, 1.18),
+                30: (13, 84, 1.0, 1.18),
+                31: (12, 122, 1.0, 0.50),
             },
             channel=channel,
         )
@@ -2393,6 +2773,319 @@ def _build_drum_archetype(name: str, seed: int = 1312) -> Pattern:
             decay_range=(22, 40),
         )
         return Pattern(name="08_acid_sub", seed=seed, bpm=125.0, swing=0.58, tracks=tracks, lfos=[])
+
+    if key == "09_acid_midnight":
+        # Acid Midnight (129 BPM, F# Phrygian): driving midnight 4/4 + offbeat rides + open hats.
+        tracks = _empty_tracks(32)
+        _apply_hits(
+            tracks[Instrument.BD],
+            {i: (125, 1.0, 1, False) for i in range(0, 32, 4)} | {30: (106, 0.85, 1, False)},
+        )
+        _apply_hits(
+            tracks[Instrument.HC],
+            {
+                4: (116, 1.0, 1, False),
+                12: (122, 1.0, 1, True),
+                20: (116, 1.0, 1, False),
+                28: (122, 1.0, 1, True),
+            },
+        )
+        _apply_hits(tracks[Instrument.OH], {i: (106, 1.0, 1, False) for i in range(2, 32, 4)})
+        _apply_hits(
+            tracks[Instrument.RC],
+            {i: (86 if i % 4 == 2 else 68, 0.9, 1, False) for i in range(0, 32, 2)},
+        )
+        _apply_hits(
+            tracks[Instrument.CH], {i: (76, 0.85, 1, False) for i in range(32) if i % 4 != 2}
+        )
+        tracks[Instrument.RS] = _build_polymetric_perc(
+            Instrument.RS,
+            pulses=4,
+            length=12,
+            rotation=2,
+            rng=rng,
+            vel_range=(80, 104),
+            prob=0.9,
+            tune_range=(48, 88),
+        )
+        return Pattern(
+            name="09_acid_midnight", seed=seed, bpm=129.0, swing=0.53, tracks=tracks, lfos=[]
+        )
+
+    if key == "10_acid_warehouse":
+        # Acid Warehouse (131 BPM, G Locrian): pounding warehouse 4/4 + double-kick turnaround.
+        tracks = _empty_tracks(32)
+        _apply_hits(
+            tracks[Instrument.BD],
+            {i: (126, 1.0, 1, False) for i in range(0, 32, 4)}
+            | {14: (104, 0.8, 1, False), 30: (110, 0.9, 1, False), 31: (102, 0.75, 1, False)},
+        )
+        _apply_hits(
+            tracks[Instrument.SD],
+            {
+                4: (114, 1.0, 1, False),
+                12: (120, 1.0, 1, True),
+                20: (114, 1.0, 1, False),
+                28: (122, 1.0, 1, True),
+            },
+        )
+        _apply_hits(
+            tracks[Instrument.HC],
+            {
+                4: (112, 1.0, 1, False),
+                12: (118, 1.0, 1, False),
+                20: (112, 1.0, 1, False),
+                28: (118, 1.0, 1, False),
+            },
+        )
+        _apply_hits(tracks[Instrument.OH], {i: (108, 1.0, 1, False) for i in range(2, 32, 4)})
+        _apply_hits(
+            tracks[Instrument.CH], {i: (82, 0.9, 1, False) for i in range(32) if i % 4 != 2}
+        )
+        return Pattern(
+            name="10_acid_warehouse", seed=seed, bpm=131.0, swing=0.52, tracks=tracks, lfos=[]
+        )
+
+    if key == "11_acid_tribal":
+        # Acid Tribal (128 BPM, A Tritone): polyrhythmic toms + rims driving over 4/4 kick.
+        tracks = _empty_tracks(32)
+        _apply_hits(
+            tracks[Instrument.BD],
+            {i: (124, 1.0, 1, False) for i in range(0, 32, 4)}
+            | {11: (100, 0.8, 1, False), 27: (102, 0.8, 1, False)},
+        )
+        _apply_hits(
+            tracks[Instrument.HC],
+            {
+                4: (110, 1.0, 1, False),
+                12: (116, 1.0, 1, False),
+                20: (110, 1.0, 1, False),
+                28: (116, 1.0, 1, False),
+            },
+        )
+        _apply_hits(
+            tracks[Instrument.CH],
+            {i: (86 if i % 4 == 2 else 66, 0.92, 1, False) for i in range(32)},
+        )
+        _apply_hits(tracks[Instrument.OH], {14: (102, 0.95, 1, False), 30: (106, 1.0, 1, False)})
+        tracks[Instrument.LT] = _build_polymetric_perc(
+            Instrument.LT,
+            pulses=5,
+            length=12,
+            rotation=1,
+            rng=rng,
+            vel_range=(84, 110),
+            prob=0.92,
+            tune_range=(36, 68),
+            decay_range=(18, 36),
+        )
+        tracks[Instrument.MT] = _build_polymetric_perc(
+            Instrument.MT,
+            pulses=4,
+            length=10,
+            rotation=2,
+            rng=rng,
+            vel_range=(82, 106),
+            prob=0.9,
+            tune_range=(48, 86),
+            decay_range=(14, 30),
+        )
+        tracks[Instrument.RS] = _build_polymetric_perc(
+            Instrument.RS,
+            pulses=5,
+            length=14,
+            rotation=0,
+            rng=rng,
+            vel_range=(80, 104),
+            prob=0.9,
+            tune_range=(52, 96),
+        )
+        return Pattern(
+            name="11_acid_tribal", seed=seed, bpm=128.0, swing=0.55, tracks=tracks, lfos=[]
+        )
+
+    if key == "12_acid_303_poly":
+        # Acid 303 Poly (130 BPM, C# Octatonic): crisp jacking 4/4 backing the 12-step 303 loop.
+        tracks = _empty_tracks(32)
+        _apply_hits(
+            tracks[Instrument.BD],
+            {i: (125, 1.0, 1, False) for i in range(0, 32, 4)}
+            | {14: (100, 0.75, 1, False), 30: (104, 0.85, 1, False)},
+        )
+        _apply_hits(
+            tracks[Instrument.SD],
+            {
+                4: (108, 1.0, 1, False),
+                12: (114, 1.0, 1, False),
+                20: (108, 1.0, 1, False),
+                28: (116, 1.0, 1, False),
+                31: (82, 0.8, 2, False),
+            },
+        )
+        _apply_hits(tracks[Instrument.OH], {i: (104, 1.0, 1, False) for i in range(2, 32, 4)})
+        _apply_hits(
+            tracks[Instrument.CH], {i: (80, 0.9, 1, False) for i in range(32) if i % 4 != 2}
+        )
+        return Pattern(
+            name="12_acid_303_poly", seed=seed, bpm=130.0, swing=0.54, tracks=tracks, lfos=[]
+        )
+
+    if key == "13_acid_detroit":
+        # Acid Detroit (132 BPM, D Phrygian): fast electro-acid groove with snappy snare ratchets.
+        tracks = _empty_tracks(32)
+        _apply_hits(
+            tracks[Instrument.BD],
+            {
+                0: (126, 1.0, 1, False),
+                6: (118, 1.0, 1, False),
+                10: (122, 1.0, 1, False),
+                16: (126, 1.0, 1, False),
+                22: (118, 1.0, 1, False),
+                26: (122, 1.0, 1, False),
+                29: (108, 0.85, 1, False),
+            },
+        )
+        _apply_hits(
+            tracks[Instrument.SD],
+            {
+                4: (120, 1.0, 1, False),
+                12: (124, 1.0, 1, False),
+                15: (84, 0.8, 2, False),
+                20: (120, 1.0, 1, False),
+                28: (124, 1.0, 1, False),
+                31: (90, 0.9, 3, False),
+            },
+        )
+        _apply_hits(
+            tracks[Instrument.CH],
+            {i: (88 if i % 4 == 0 else 68, 0.95, 1, False) for i in range(32) if i not in (14, 30)},
+        )
+        _apply_hits(tracks[Instrument.OH], {14: (104, 1.0, 1, False), 30: (108, 1.0, 1, False)})
+        return Pattern(
+            name="13_acid_detroit", seed=seed, bpm=132.0, swing=0.52, tracks=tracks, lfos=[]
+        )
+
+    if key == "14_acid_scream":
+        # Acid Scream (134 BPM, E Locrian): peak-time relentless rave 909.
+        tracks = _empty_tracks(32)
+        _apply_hits(
+            tracks[Instrument.BD],
+            {i: (126, 1.0, 1, False) for i in range(0, 32, 4)}
+            | {27: (106, 0.8, 1, False), 30: (112, 0.9, 1, False)},
+        )
+        _apply_hits(
+            tracks[Instrument.HC],
+            {
+                4: (122, 1.0, 1, True),
+                12: (124, 1.0, 1, True),
+                20: (122, 1.0, 1, True),
+                28: (124, 1.0, 1, True),
+            },
+        )
+        _apply_hits(tracks[Instrument.OH], {i: (112, 1.0, 1, False) for i in range(2, 32, 4)})
+        _apply_hits(
+            tracks[Instrument.RC],
+            {i: (92 if i % 4 == 2 else 76, 0.95, 1, False) for i in range(0, 32, 2)},
+        )
+        _apply_hits(
+            tracks[Instrument.CH], {i: (86, 0.92, 1, False) for i in range(32) if i % 4 != 2}
+        )
+        return Pattern(
+            name="14_acid_scream", seed=seed, bpm=134.0, swing=0.51, tracks=tracks, lfos=[]
+        )
+
+    if key == "15_acid_broken":
+        # Acid Broken (133 BPM, Bb Octatonic): gritty acid breakbeat with ghost snares.
+        tracks = _empty_tracks(32)
+        _apply_hits(
+            tracks[Instrument.BD],
+            {
+                0: (126, 1.0, 1, False),
+                3: (110, 0.9, 1, False),
+                10: (122, 1.0, 1, False),
+                14: (112, 0.85, 1, False),
+                16: (126, 1.0, 1, False),
+                19: (110, 0.9, 1, False),
+                26: (122, 1.0, 1, False),
+            },
+        )
+        _apply_hits(
+            tracks[Instrument.SD],
+            {
+                4: (122, 1.0, 1, False),
+                7: (72, 0.85, 1, False),
+                9: (76, 0.85, 1, False),
+                12: (124, 1.0, 1, False),
+                15: (82, 0.85, 2, False),
+                20: (122, 1.0, 1, False),
+                23: (72, 0.85, 1, False),
+                28: (124, 1.0, 1, True),
+                31: (88, 0.9, 2, False),
+            },
+        )
+        _apply_hits(
+            tracks[Instrument.CH],
+            {i: (86 if i % 4 == 0 else 66, 0.92, 1, False) for i in range(32) if i not in (14, 30)},
+        )
+        _apply_hits(tracks[Instrument.OH], {14: (104, 1.0, 1, False), 30: (108, 1.0, 1, False)})
+        return Pattern(
+            name="15_acid_broken", seed=seed, bpm=133.0, swing=0.52, tracks=tracks, lfos=[]
+        )
+
+    if key == "16_acid_2027":
+        # Acid 2027 (135 BPM, C Tritone): New Year 2027 anthem — massive 4/4 + rides + claps!
+        tracks = _empty_tracks(32)
+        _apply_hits(
+            tracks[Instrument.BD],
+            {i: (127, 1.0, 1, False) for i in range(0, 32, 4)}
+            | {
+                11: (108, 0.85, 1, False),
+                14: (110, 0.85, 1, False),
+                30: (114, 0.95, 1, False),
+                31: (108, 0.85, 1, False),
+            },
+        )
+        _apply_hits(
+            tracks[Instrument.HC],
+            {
+                4: (122, 1.0, 1, True),
+                12: (126, 1.0, 1, True),
+                20: (122, 1.0, 1, True),
+                28: (126, 1.0, 1, True),
+                31: (98, 0.85, 1, False),
+            },
+        )
+        _apply_hits(
+            tracks[Instrument.SD],
+            {
+                4: (114, 1.0, 1, False),
+                12: (118, 1.0, 1, False),
+                20: (114, 1.0, 1, False),
+                28: (120, 1.0, 1, False),
+            },
+        )
+        _apply_hits(tracks[Instrument.OH], {i: (112, 1.0, 1, False) for i in range(2, 32, 4)})
+        _apply_hits(
+            tracks[Instrument.RC],
+            {i: (94 if i % 4 == 2 else 78, 0.95, 1, False) for i in range(0, 32, 2)},
+        )
+        _apply_hits(
+            tracks[Instrument.CH], {i: (86, 0.92, 1, False) for i in range(32) if i % 4 != 2}
+        )
+        tracks[Instrument.LT] = _build_polymetric_perc(
+            Instrument.LT,
+            pulses=4,
+            length=14,
+            rotation=1,
+            rng=rng,
+            vel_range=(88, 112),
+            prob=0.9,
+            tune_range=(38, 70),
+            decay_range=(18, 34),
+        )
+        return Pattern(
+            name="16_acid_2027", seed=seed, bpm=135.0, swing=0.52, tracks=tracks, lfos=[]
+        )
 
     if key == "01_boot":
         # Opening track (128 BPM, C Phrygian): Ursula Bogner / Morphology hypnotic minimal electro.

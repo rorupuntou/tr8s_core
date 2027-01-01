@@ -24,8 +24,8 @@ def test_euclidean_distribution() -> None:
     assert mask[0] is True
 
 
-def test_all_eight_acid_and_legacy_tracks_build_with_drums_ms5_polyd_and_td3() -> None:
-    assert len(ARCHETYPE_NAMES) == 8
+def test_all_sixteen_acid_and_legacy_tracks_build_with_drums_ms5_polyd_and_td3() -> None:
+    assert len(ARCHETYPE_NAMES) == 16
     assert len(LEGACY_ARCHETYPE_NAMES) == 12
     signatures: set[tuple[tuple[bool, ...], tuple[tuple[int, ...], ...]]] = set()
     for name in ARCHETYPE_NAMES:
@@ -43,7 +43,7 @@ def test_all_eight_acid_and_legacy_tracks_build_with_drums_ms5_polyd_and_td3() -
         bd_sig = tuple(s.active for s in pat.tracks[Instrument.BD].steps)
         acid_sig = tuple(s.notes for s in pat.acid.steps)
         signatures.add((bd_sig, acid_sig))
-    assert len(signatures) == 8
+    assert len(signatures) == 16
 
 
 def test_acid_house_has_four_on_the_floor_and_303_accents_and_slides() -> None:
