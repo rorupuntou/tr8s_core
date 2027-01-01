@@ -4,7 +4,13 @@ from pathlib import Path
 
 import pytest
 
-from tr8s_core.patterns import ARCHETYPE_NAMES, build_archetype, euclidean, mutate_pattern
+from tr8s_core.patterns import (
+    ARCHETYPE_NAMES,
+    LEGACY_ARCHETYPE_NAMES,
+    build_archetype,
+    euclidean,
+    mutate_pattern,
+)
 from tr8s_core.scenes import list_scenes, load_scene, save_scene
 from tr8s_core.tr8s_map import Instrument
 
@@ -18,9 +24,10 @@ def test_euclidean_distribution() -> None:
     assert mask[0] is True
 
 
-def test_all_twelve_live_set_tracks_build_with_drums_ms5_and_polyd() -> None:
-    assert len(ARCHETYPE_NAMES) == 12
-    signatures: set[tuple[tuple[bool, ...], tuple[bool, ...]]] = set()
+def test_all_eight_acid_and_legacy_tracks_build_with_drums_ms5_polyd_and_td3() -> None:
+    assert len(ARCHETYPE_NAMES) == 8
+    assert len(LEGACY_ARCHETYPE_NAMES) == 12
+    signatures: set[tuple[tuple[bool, ...], tuple[tuple[int, ...], ...]]] = set()
     for name in ARCHETYPE_NAMES:
         pat = build_archetype(name, seed=1312)
         assert pat.name == name
@@ -30,10 +37,25 @@ def test_all_twelve_live_set_tracks_build_with_drums_ms5_and_polyd() -> None:
         assert pat.poly is not None
         assert pat.poly.steps[0].active is True
         assert len(pat.poly.steps[0].notes) >= 3
+        assert pat.acid is not None
+        assert pat.acid.channel == 1
+        assert pat.acid.steps[0].active is True
         bd_sig = tuple(s.active for s in pat.tracks[Instrument.BD].steps)
-        sd_sig = tuple(s.active for s in pat.tracks[Instrument.SD].steps)
-        signatures.add((bd_sig, sd_sig))
-    assert len(signatures) == 12
+        acid_sig = tuple(s.notes for s in pat.acid.steps)
+        signatures.add((bd_sig, acid_sig))
+    assert len(signatures) == 8
+
+
+def test_acid_house_has_four_on_the_floor_and_303_accents_and_slides() -> None:
+    pat = build_archetype("01_acid_house", seed=1312)
+    assert pat.bpm == 126.0
+    for step_idx in (0, 4, 8, 12, 16, 20, 24, 28):
+        assert pat.tracks[Instrument.BD].steps[step_idx].active is True
+    assert pat.acid is not None
+    has_accent = any(s.active and s.velocity >= 110 for s in pat.acid.steps)
+    has_unaccent = any(s.active and s.velocity < 100 for s in pat.acid.steps)
+    has_slide = any(s.active and s.gate_steps > 1.0 for s in pat.acid.steps)
+    assert has_accent and has_unaccent and has_slide
 
 
 def test_mutate_is_groove_safe_and_respects_locked_tracks() -> None:
@@ -74,6 +96,9 @@ def test_scene_roundtrip(tmp_path: Path) -> None:
     assert reloaded.tracks[Instrument.LT].length == 14
     assert reloaded.synth is not None
     assert reloaded.synth.root == 37
+    assert reloaded.acid is not None
+    assert reloaded.acid.channel == 1
+    assert reloaded.acid.root == 37
 
 
 def test_scene_rejects_unsafe_name(tmp_path: Path) -> None:

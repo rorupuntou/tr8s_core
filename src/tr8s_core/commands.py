@@ -88,9 +88,10 @@ class SetTrackLength:
 
 @dataclass(frozen=True, slots=True)
 class Mutate:
-    """Apply a seeded musical mutation to all unlocked tracks."""
+    """Apply a seeded musical mutation (or radical regeneration) to all unlocked tracks."""
 
     intensity: float = 0.25
+    regenerate: bool = False
     seed: int | None = None
 
 
@@ -242,6 +243,61 @@ class MutatePoly:
     seed: int | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class ToggleAcidMute:
+    """Mute or unmute the 303 acid synth track (Behringer TD-3 on CH 2)."""
+
+
+@dataclass(frozen=True, slots=True)
+class ToggleAcidLock:
+    """Lock or unlock the 303 acid synth track against mutations."""
+
+
+@dataclass(frozen=True, slots=True)
+class SetAcidTranspose:
+    """Transpose the 303 acid synth track by a relative semitone offset."""
+
+    semitones: int
+
+
+@dataclass(frozen=True, slots=True)
+class SetAcidLength:
+    """Change the 303 acid synth track's polymetric length (1..64)."""
+
+    length: int
+
+
+@dataclass(frozen=True, slots=True)
+class MutateAcid:
+    """Mutate or regenerate only the 303 acid synth track (accents, slides, octave jumps)."""
+
+    intensity: float = 0.30
+    regenerate: bool = False
+    seed: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class MutateDrums:
+    """Mutate or radically regenerate ONLY unlocked TR-8S drum tracks."""
+
+    intensity: float = 0.25
+    regenerate: bool = False
+    seed: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class TogglePartB:
+    """Toggle between Part A and a generated Part B variation of the active track."""
+
+    regenerate: bool = False
+    seed: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class TriggerFillNow:
+    """Trigger an immediate bar-end drum turnaround fill on the current bar."""
+
+
 type Command = (
     TogglePlay
     | ToggleCCAutomation
@@ -255,6 +311,9 @@ type Command = (
     | ToggleLock
     | SetTrackLength
     | Mutate
+    | MutateDrums
+    | TogglePartB
+    | TriggerFillNow
     | Undo
     | ResetArchetype
     | LoadArchetype
@@ -277,4 +336,9 @@ type Command = (
     | SetPolyTranspose
     | SetPolyLength
     | MutatePoly
+    | ToggleAcidMute
+    | ToggleAcidLock
+    | SetAcidTranspose
+    | SetAcidLength
+    | MutateAcid
 )

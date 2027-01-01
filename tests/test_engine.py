@@ -94,7 +94,9 @@ def _make_engine(
 
 
 def test_engine_dispatches_step_lock_before_note_on_and_ratchets() -> None:
-    pat = build_archetype("02_drexciya", seed=1, synth_channel=None, poly_channel=None)
+    pat = build_archetype(
+        "02_drexciya", seed=1, synth_channel=None, poly_channel=None, acid_channel=None
+    )
     for tr in pat.tracks.values():
         tr.muted = True
     pat.lfos.clear()
@@ -202,7 +204,9 @@ def test_reset_archetype_restores_clean_pattern_keeping_bpm_and_mutes() -> None:
 
 
 def test_cc_automation_toggle_and_velocity_headroom() -> None:
-    pat = build_archetype("02_drexciya", seed=1, synth_channel=None, poly_channel=None)
+    pat = build_archetype(
+        "02_drexciya", seed=1, synth_channel=None, poly_channel=None, acid_channel=None
+    )
     for tr in pat.tracks.values():
         tr.muted = True
     pat.tracks[Instrument.HT] = Track(
@@ -268,10 +272,13 @@ def test_break_section_drops_kick_while_keeping_synth() -> None:
 
     bd_notes = [m for m in port.messages if m.type == "note_on" and m.channel == 9 and m.note == 36]
     synth_notes = [m for m in port.messages if m.type == "note_on" and m.channel == 0]
-    poly_notes = [m for m in port.messages if m.type == "note_on" and m.channel == 2]
+    acid_notes = [m for m in port.messages if m.type == "note_on" and m.channel == 1]
+    poly_notes = [m for m in port.messages if m.type == "note_on" and m.channel == 14]
     assert bd_notes == []
     assert len(synth_notes) == 1
-    assert len(poly_notes) == 3  # 3-voice dissonant voicing on Poly D (CH 3)
+    assert len(acid_notes) == 1
+    assert acid_notes[0].velocity >= 100  # TD-3 Accent preserved without headroom attenuation
+    assert len(poly_notes) == 3  # 3-voice dissonant voicing on Poly D (CH 15)
 
 
 def test_progressive_pad_and_bass_sections_and_bpm_lock() -> None:
@@ -280,14 +287,16 @@ def test_progressive_pad_and_bass_sections_and_bpm_lock() -> None:
     engine.clock.run_blocking(max_ticks=6)
     assert [m for m in port.messages if m.type == "note_on" and m.channel == 9] == []
     assert [m for m in port.messages if m.type == "note_on" and m.channel == 0] == []
-    assert len([m for m in port.messages if m.type == "note_on" and m.channel == 2]) == 3
+    assert [m for m in port.messages if m.type == "note_on" and m.channel == 1] == []
+    assert len([m for m in port.messages if m.type == "note_on" and m.channel == 14]) == 3
 
     port.messages.clear()
     engine.submit(SetSection("bass"))
     engine.clock.run_blocking(max_ticks=6)
     assert [m for m in port.messages if m.type == "note_on" and m.channel == 9] == []
     assert len([m for m in port.messages if m.type == "note_on" and m.channel == 0]) == 1
-    assert len([m for m in port.messages if m.type == "note_on" and m.channel == 2]) == 3
+    assert len([m for m in port.messages if m.type == "note_on" and m.channel == 1]) == 1
+    assert len([m for m in port.messages if m.type == "note_on" and m.channel == 14]) == 3
 
     # BPM lock keeps current tempo when switching to another track.
     engine.submit(SetBpm(132.5))
@@ -306,4 +315,4 @@ def test_polyd_sysex_payload_and_mute_mutate() -> None:
     engine.submit(MutatePoly(regenerate=True, seed=333))
     engine.submit(TogglePolyMute())
     engine.clock.run_blocking(max_ticks=6)
-    assert [m for m in port.messages if m.type == "note_on" and m.channel == 2] == []
+    assert [m for m in port.messages if m.type == "note_on" and m.channel == 14] == []

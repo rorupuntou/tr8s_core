@@ -134,6 +134,7 @@ def pattern_to_dict(pattern: Pattern) -> dict[str, Any]:
         ],
         "synth": _synth_to_dict(pattern.synth),
         "poly": _synth_to_dict(pattern.poly),
+        "acid": _synth_to_dict(pattern.acid),
     }
 
 
@@ -191,7 +192,8 @@ def pattern_from_dict(data: dict[str, Any]) -> Pattern:
         )
 
     synth = _synth_from_dict(data.get("synth"), default_name="MS-5", default_channel=0)
-    poly = _synth_from_dict(data.get("poly"), default_name="Poly", default_channel=1)
+    poly = _synth_from_dict(data.get("poly"), default_name="Poly", default_channel=14)
+    acid = _synth_from_dict(data.get("acid"), default_name="TD-3", default_channel=1)
 
     return Pattern(
         name=str(data.get("name", "scene")),
@@ -203,6 +205,7 @@ def pattern_from_dict(data: dict[str, Any]) -> Pattern:
         lfos=lfos,
         synth=synth,
         poly=poly,
+        acid=acid,
     )
 
 

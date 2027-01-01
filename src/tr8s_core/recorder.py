@@ -58,8 +58,8 @@ def parse_node_name_from_inspect(inspect_output: str) -> str | None:
     return match.group(1) if match else None
 
 
-def find_pipewire_source(hint: str = "TR-8S") -> str:
-    """Resolve the live PipeWire `node.name` for the TR-8S Audio/Source."""
+def find_pipewire_source(hint: str = "auto") -> str:
+    """Resolve the live PipeWire `node.name` for recording (auto: Volt 276 -> TR-8S)."""
     if shutil.which("wpctl") is None:
         raise RuntimeError("`wpctl` not found in PATH.")
 
@@ -70,7 +70,12 @@ def find_pipewire_source(hint: str = "TR-8S") -> str:
         check=True,
         timeout=5.0,
     )
-    node_id = parse_source_id_from_wpctl(status.stdout, hint=hint)
+    hints = ("Volt 276", "TR-8S") if hint.lower() == "auto" else (hint,)
+    node_id: str | None = None
+    for candidate in hints:
+        node_id = parse_source_id_from_wpctl(status.stdout, hint=candidate)
+        if node_id is not None:
+            break
     if node_id is None:
         raise LookupError(f"No PipeWire Audio/Source matching {hint!r} found in `wpctl status`.")
 
@@ -90,7 +95,7 @@ def find_pipewire_source(hint: str = "TR-8S") -> str:
 class AudioRecorder:
     """Manages an external `pw-record` process so Python handles 0% of audio samples."""
 
-    def __init__(self, source_hint: str = "TR-8S") -> None:
+    def __init__(self, source_hint: str = "auto") -> None:
         self._source_hint = source_hint
         self._proc: subprocess.Popen[bytes] | None = None
         self._current_path: Path | None = None

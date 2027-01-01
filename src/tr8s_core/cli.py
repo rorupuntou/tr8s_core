@@ -22,11 +22,15 @@ from tr8s_core.commands import (
     Command,
     LoadArchetype,
     Mutate,
+    MutateAcid,
+    MutateDrums,
     MutatePoly,
     MutateSynth,
     QueueScene,
     ResetArchetype,
     SaveScene,
+    SetAcidLength,
+    SetAcidTranspose,
     SetAutoFill,
     SetBpm,
     SetDensity,
@@ -41,19 +45,29 @@ from tr8s_core.commands import (
     SetSynthTranspose,
     SetTrackLength,
     SetVelocityScale,
+    ToggleAcidLock,
+    ToggleAcidMute,
     ToggleBpmLock,
     ToggleCCAutomation,
     ToggleLock,
     ToggleMute,
+    TogglePartB,
     TogglePlay,
     TogglePolyLock,
     TogglePolyMute,
     ToggleSynthLock,
     ToggleSynthMute,
+    TriggerFillNow,
     TriggerMacro,
     Undo,
 )
 from tr8s_core.engine import EngineSnapshot, SequencerEngine
+from tr8s_core.midi_in import (
+    DEFAULT_MIDI_IN_HINT,
+    BeatStepController,
+    list_input_ports,
+    resolve_input_port_name,
+)
 from tr8s_core.midi_out import MidiOut, list_output_ports
 from tr8s_core.patterns import ARCHETYPE_NAMES, INSTRUMENT_ORDER, SECTION_NAMES, build_archetype
 from tr8s_core.recorder import DEFAULT_RECORDINGS_DIR, AudioRecorder
@@ -130,23 +144,31 @@ def parse_colon_command(
                 return ToggleSynthMute(), None, False
             if args[0].lower() in ("poly", "polyd", "poly-d"):
                 return TogglePolyMute(), None, False
+            if args[0].lower() in ("acid", "td3", "td-3", "303"):
+                return ToggleAcidMute(), None, False
             return ToggleMute(Instrument(args[0].upper())), None, False
         if verb == "lock" and len(args) == 1:
             if args[0].lower() in ("synth", "ms5", "ms-5", "bass"):
                 return ToggleSynthLock(), None, False
             if args[0].lower() in ("poly", "polyd", "poly-d"):
                 return TogglePolyLock(), None, False
+            if args[0].lower() in ("acid", "td3", "td-3", "303"):
+                return ToggleAcidLock(), None, False
             return ToggleLock(Instrument(args[0].upper())), None, False
         if verb == "len" and len(args) == 2:
             if args[0].lower() in ("synth", "ms5", "ms-5", "bass"):
                 return SetSynthLength(int(args[1])), None, False
             if args[0].lower() in ("poly", "polyd", "poly-d"):
                 return SetPolyLength(int(args[1])), None, False
+            if args[0].lower() in ("acid", "td3", "td-3", "303"):
+                return SetAcidLength(int(args[1])), None, False
             return SetTrackLength(Instrument(args[0].upper()), int(args[1])), None, False
         if verb in ("transpose", "tr") and len(args) == 1:
             return SetSynthTranspose(int(args[0])), None, False
         if verb in ("trpoly", "polytr") and len(args) == 1:
             return SetPolyTranspose(int(args[0])), None, False
+        if verb in ("tracid", "acidtr") and len(args) == 1:
+            return SetAcidTranspose(int(args[0])), None, False
         if verb == "scale" and len(args) == 1:
             return SetSynthScale(args[0].lower()), None, False
         if verb in ("sec", "section") and len(args) == 1:
@@ -158,6 +180,14 @@ def parse_colon_command(
             intensity = float(args[0]) if args else 0.25
             seed = int(args[1]) if len(args) >= 2 else None
             return Mutate(intensity=intensity, seed=seed), None, False
+        if verb in ("drums", "tr8s"):
+            intensity = float(args[0]) if args else 0.35
+            return MutateDrums(intensity=intensity), None, False
+        if verb == "partb":
+            regen = len(args) >= 1 and args[0].lower() in ("new", "regen")
+            return TogglePartB(regenerate=regen), None, False
+        if verb == "fillnow":
+            return TriggerFillNow(), None, False
         if verb == "undo":
             return Undo(), None, False
         if verb == "reset":
@@ -206,6 +236,7 @@ def render_dashboard(
     local_notice: str | None,
     is_recording: bool = False,
     elapsed_s: float = 0.0,
+    midi_in_name: str | None = None,
 ) -> str:
     """Render the event-driven ANSI terminal dashboard."""
     state_tag = (
@@ -217,11 +248,17 @@ def render_dashboard(
         else f"{_ANSI_YELLOW}CC:OFF{_ANSI_RESET}"
     )
     rec_tag = f" | {_ANSI_BOLD}{_ANSI_RED}● REC{_ANSI_RESET}" if is_recording else ""
+    part_tag = (
+        f"{_ANSI_BOLD}{_ANSI_RED}[{snap.part}]{_ANSI_RESET}"
+        if snap.part != "P1"
+        else f"{_ANSI_DIM}[{snap.part}]{_ANSI_RESET}"
+    )
     sec_pending = f"->{snap.pending_section.upper()}" if snap.pending_section else ""
     sec_tag = f"{_ANSI_BOLD}{_ANSI_YELLOW}SEC:{snap.section.upper()}{sec_pending}{_ANSI_RESET}"
     bpm_lock_tag = f"{_ANSI_YELLOW}[L]{_ANSI_RESET}" if snap.bpm_locked else ""
     fill_tag = f"FILL:{snap.auto_fill_bars}B" if snap.auto_fill_bars > 0 else "FILL:OFF"
     pending_str = f" -> {snap.pending_scene} (next bar)" if snap.pending_scene else ""
+    ctrl_tag = f" | {_ANSI_GREEN}CTRL:ON{_ANSI_RESET}" if midi_in_name else ""
 
     mins, secs = divmod(int(max(0.0, elapsed_s)), 60)
     next_track = ""
@@ -232,10 +269,10 @@ def render_dashboard(
 
     lines: list[str] = [
         f"{_ANSI_BOLD}{_ANSI_CYAN}tr8s_core{_ANSI_RESET} | {state_tag}{rec_tag} | "
-        f"{sec_tag} | BPM {_ANSI_BOLD}{snap.bpm:5.1f}{_ANSI_RESET}{bpm_lock_tag} | "
-        f"SET {mins:02d}:{secs:02d} | BAR {snap.bar:03d} | {fill_tag}",
+        f"{sec_tag} {part_tag} | BPM {_ANSI_BOLD}{snap.bpm:5.1f}{_ANSI_RESET}{bpm_lock_tag} | "
+        f"SET {mins:02d}:{secs:02d} | BAR {snap.bar:03d} | {fill_tag}{ctrl_tag}",
         f"{_ANSI_DIM}Track: {snap.pattern_name}{pending_str}{next_track} | "
-        f"{cc_tag} | DEN {round(snap.density * 100)}% | "
+        f"{cc_tag} | ENG {round(snap.density * 100)}% | "
         f"JIT {snap.max_jitter_ms:.2f}ms{_ANSI_RESET}",
         "-" * 78,
         f"{'KEY':<3} {'TRK':<4} {'LEN':>3}  {'STATE':<10}  {'STEPS (1..16)':<18} {'HITS':>4}",
@@ -259,7 +296,7 @@ def render_dashboard(
             f"{mask_fmt}   {tr.active_steps:>2}"
         )
 
-    for key_label, s in (("b", snap.synth), ("v", snap.poly)):
+    for key_label, s in (("d", snap.acid), ("b", snap.synth), ("v", snap.poly)):
         if s is None:
             continue
         s_state = f"{_ANSI_RED}MUTE{_ANSI_RESET}" if s.muted else f"{_ANSI_CYAN}ON  {_ANSI_RESET}"
@@ -274,12 +311,12 @@ def render_dashboard(
     lines.extend(
         [
             "-" * 78,
-            f"{_ANSI_DIM}[1-9,0,'] TR  [b] MS-5  [v] Poly  [Space] Play  "
+            f"{_ANSI_DIM}[1-9,0,'] TR  [d] TD-3  [b] MS-5  [v] Poly  [Space] Play  "
             f"[-/+] BPM  [,/.] Den  [c] CC{_ANSI_RESET}",
             f"{_ANSI_DIM}[w] Pad  [e] Bass  [r] Pulse  [t] Groove  [y] Peak  [u] Break  "
-            f"[L] BPM Lock{_ANSI_RESET}",
-            f"{_ANSI_DIM}[a/A] Track (12)  [n/N] MS-5  [p/P] Poly  [m/M] All  [o/O] Oct  "
-            f"[z] Undo  [x] Reset  [R] Rec  [g/h] Scat  [:] Cmd{_ANSI_RESET}",
+            f"[B] New Part  [K] Cut  [F] Fill  [L] BPM Lock{_ANSI_RESET}",
+            f"{_ANSI_DIM}[a/A] Track  [i/I] TR-8S  [j/J] TD-3  [n/N] MS-5  [p/P] Poly  "
+            f"[m/M] All  [z] Undo  [x] Reset  [R] Rec  [:] Cmd{_ANSI_RESET}",
         ]
     )
 
@@ -603,11 +640,22 @@ def _cmd_run(args: argparse.Namespace) -> int:
             return 2
         poly_channel = args.poly_channel - 1
 
+    acid_channel: int | None = None
+    if not args.no_acid:
+        if not (1 <= args.acid_channel <= 16):
+            print(
+                f"error: --acid-channel must be in range 1..16, got {args.acid_channel}",
+                file=sys.stderr,
+            )
+            return 2
+        acid_channel = args.acid_channel - 1
+
     pattern = build_archetype(
         args.archetype,
         seed=args.seed,
         synth_channel=synth_channel,
         poly_channel=poly_channel,
+        acid_channel=acid_channel,
     )
     if args.bpm is not None:
         pattern.bpm = args.bpm
@@ -622,10 +670,15 @@ def _cmd_run(args: argparse.Namespace) -> int:
     snap_lock = threading.Lock()
     dirty = threading.Event()
 
+    beatstep: BeatStepController | None = None
+    midi_in_name: str | None = None
+
     def on_snapshot(snap: EngineSnapshot) -> None:
         nonlocal latest_snap
         with snap_lock:
             latest_snap = snap
+        if beatstep is not None:
+            beatstep.sync_leds(snap)
         dirty.set()
 
     engine = SequencerEngine(
@@ -633,14 +686,28 @@ def _cmd_run(args: argparse.Namespace) -> int:
         tr8s_map,
         pattern=pattern,
         initial_section=args.section,
-        send_transport=not args.no_transport,
+        send_transport=args.send_transport,
         scenes_dir=scenes_dir,
         on_snapshot=on_snapshot,
     )
 
     arch_idx = ARCHETYPE_NAMES.index(pattern.name) if pattern.name in ARCHETYPE_NAMES else 0
+
+    def _next_track_cmd() -> Command:
+        nonlocal arch_idx
+        arch_idx = (arch_idx + 1) % len(ARCHETYPE_NAMES)
+        return LoadArchetype(ARCHETYPE_NAMES[arch_idx])
+
+    if not args.no_midi_in:
+        beatstep = BeatStepController(
+            port_hint=args.midi_in,
+            on_command=engine.submit,
+            on_next_track=_next_track_cmd,
+        )
+        midi_in_name = beatstep.start()
+
     set_start_mono = time.monotonic()
-    recorder = AudioRecorder(source_hint="TR-8S")
+    recorder = AudioRecorder(source_hint=args.rec_source)
     recordings_dir = DEFAULT_RECORDINGS_DIR
     command_mode = False
     command_buf = ""
@@ -682,6 +749,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
                             local_notice=local_notice,
                             is_recording=recorder.is_recording,
                             elapsed_s=time.monotonic() - set_start_mono,
+                            midi_in_name=midi_in_name,
                         )
                         sys.stdout.write(frame)
                         sys.stdout.flush()
@@ -751,6 +819,8 @@ def _cmd_run(args: argparse.Namespace) -> int:
                     engine.submit(ToggleSynthMute())
                 elif ch == "v":
                     engine.submit(TogglePolyMute())
+                elif ch == "d":
+                    engine.submit(ToggleAcidMute())
                 elif ch == " ":
                     engine.submit(TogglePlay())
                 elif ch == "c":
@@ -764,17 +834,31 @@ def _cmd_run(args: argparse.Namespace) -> int:
                 elif ch == ".":
                     engine.submit(AdjustDensity(0.10))
                 elif ch == "m":
-                    engine.submit(Mutate(intensity=0.25))
+                    engine.submit(Mutate(intensity=0.22, regenerate=False))
                 elif ch == "M":
-                    engine.submit(Mutate(intensity=0.55))
+                    engine.submit(Mutate(intensity=0.85, regenerate=True))
+                elif ch == "i":
+                    engine.submit(MutateDrums(intensity=0.22, regenerate=False))
+                elif ch == "I":
+                    engine.submit(MutateDrums(intensity=0.85, regenerate=True))
+                elif ch == "B":
+                    engine.submit(TogglePartB())
+                elif ch == "F":
+                    engine.submit(TriggerFillNow())
+                elif ch == "K":
+                    engine.submit(TriggerMacro("break_cut"))
                 elif ch == "n":
-                    engine.submit(MutateSynth(intensity=0.35, regenerate=False))
+                    engine.submit(MutateSynth(intensity=0.25, regenerate=False))
                 elif ch == "N":
                     engine.submit(MutateSynth(regenerate=True))
                 elif ch == "p":
-                    engine.submit(MutatePoly(intensity=0.35, regenerate=False))
+                    engine.submit(MutatePoly(intensity=0.22, regenerate=False))
                 elif ch == "P":
                     engine.submit(MutatePoly(regenerate=True))
+                elif ch == "j":
+                    engine.submit(MutateAcid(intensity=0.22, regenerate=False))
+                elif ch == "J":
+                    engine.submit(MutateAcid(regenerate=True))
                 elif ch == "o":
                     engine.submit(SetSynthTranspose(-12))
                 elif ch == "O":
@@ -824,6 +908,8 @@ def _cmd_run(args: argparse.Namespace) -> int:
                     stamp = datetime.now().strftime("jam_%H%M%S")
                     engine.submit(SaveScene(stamp))
         finally:
+            if beatstep is not None:
+                beatstep.close()
             rec_summary: str | None = None
             if recorder.is_recording:
                 rec_path, rec_size = recorder.stop()
@@ -951,8 +1037,8 @@ def build_parser() -> argparse.ArgumentParser:
     poly_ping.add_argument(
         "--channel",
         type=int,
-        default=3,
-        help="1-based MIDI channel for Poly D (default: 3).",
+        default=15,
+        help="1-based MIDI channel for Poly D (default: 15).",
     )
     poly_ping.add_argument(
         "--port",
@@ -971,14 +1057,14 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--archetype",
         choices=ARCHETYPE_NAMES,
-        default="01_boot",
-        help="Initial live-set track (default: 01_boot).",
+        default="01_acid_house",
+        help="Initial Acid live-set track (default: 01_acid_house).",
     )
     run.add_argument(
         "--section",
         choices=SECTION_NAMES,
-        default="pad",
-        help="Initial arrangement section (default: pad — Poly D atmospheric opening).",
+        default="groove",
+        help="Initial arrangement section (default: groove).",
     )
     run.add_argument("--seed", type=int, default=1312, help="Initial RNG seed (default: 1312).")
     run.add_argument("--bpm", type=float, default=None, help="Override archetype initial BPM.")
@@ -1020,8 +1106,8 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--poly-channel",
         type=int,
-        default=3,
-        help="1-based MIDI channel for paraphonic synth track / Poly D (default: 3).",
+        default=15,
+        help="1-based MIDI channel for paraphonic synth track / Poly D (default: 15).",
     )
     run.add_argument(
         "--no-poly",
@@ -1029,11 +1115,76 @@ def build_parser() -> argparse.ArgumentParser:
         help="Disable the paraphonic synth track (Poly D).",
     )
     run.add_argument(
+        "--acid-channel",
+        type=int,
+        default=2,
+        help="1-based MIDI channel for 303 acid synth track / TD-3 (default: 2).",
+    )
+    run.add_argument(
+        "--no-acid",
+        action="store_true",
+        help="Disable the 303 acid synth track (TD-3).",
+    )
+    run.add_argument(
+        "--send-transport",
+        action="store_true",
+        help="Also send MIDI Start/Stop (0xFA/0xFC). Off by default so synths stay slave-only.",
+    )
+    run.add_argument(
         "--no-transport",
         action="store_true",
-        help="Send MIDI Clock (0xF8) without MIDI Start/Stop (0xFA/0xFC).",
+        help="Deprecated no-op (transport Start/Stop is now off by default).",
+    )
+    run.add_argument(
+        "--midi-in",
+        type=str,
+        default=DEFAULT_MIDI_IN_HINT,
+        help=f"Substring for external MIDI controller input (default: {DEFAULT_MIDI_IN_HINT!r}).",
+    )
+    run.add_argument(
+        "--no-midi-in",
+        action="store_true",
+        help="Disable external MIDI controller input (Arturia BeatStep).",
+    )
+    run.add_argument(
+        "--rec-source",
+        type=str,
+        default="auto",
+        help="PipeWire audio source hint for WAV recording (default: auto -> Volt 276 / TR-8S).",
+    )
+
+    bs_test = sub.add_parser(
+        "beatstep-test",
+        help="Print incoming MIDI notes/CCs from the Arturia BeatStep to verify pad/knob mapping.",
+    )
+    bs_test.add_argument(
+        "--midi-in",
+        type=str,
+        default=DEFAULT_MIDI_IN_HINT,
+        help=f"Substring to match MIDI input port (default: {DEFAULT_MIDI_IN_HINT!r}).",
     )
     return parser
+
+
+def _cmd_beatstep_test(args: argparse.Namespace) -> int:
+    import mido
+
+    matched = resolve_input_port_name(args.midi_in)
+    if matched is None:
+        avail = ", ".join(list_input_ports()) or "(none)"
+        print(
+            f"error: no MIDI input matching {args.midi_in!r}. Available: {avail}", file=sys.stderr
+        )
+        return 1
+    print(f"Listening on {matched!r} — press BeatStep pads/knobs (Ctrl+C to stop)...")
+    try:
+        with mido.open_input(matched) as port:
+            for msg in port:
+                if msg.type != "clock":
+                    print(msg)
+    except KeyboardInterrupt:
+        print("\nStopped.")
+    return 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -1051,6 +1202,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_polyd_set_channel(args)
     if args.command == "poly-ping":
         return _cmd_poly_ping(args)
+    if args.command == "beatstep-test":
+        return _cmd_beatstep_test(args)
     if args.command == "run":
         return _cmd_run(args)
     return 2
