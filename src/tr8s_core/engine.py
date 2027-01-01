@@ -500,6 +500,22 @@ class SequencerEngine:
             except (FileNotFoundError, ValueError) as exc:
                 self._status = f"Error: {exc}"
                 return
+            # Align loaded scene's synth channels & enabled/mute states to the active rig.
+            if self._pattern.synth is None:
+                loaded.synth = None
+            elif loaded.synth is not None:
+                loaded.synth.channel = self._pattern.synth.channel
+                loaded.synth.muted = self._pattern.synth.muted
+            if self._pattern.poly is None:
+                loaded.poly = None
+            elif loaded.poly is not None:
+                loaded.poly.channel = self._pattern.poly.channel
+                loaded.poly.muted = self._pattern.poly.muted
+            if self._pattern.acid is None:
+                loaded.acid = None
+            elif loaded.acid is not None:
+                loaded.acid.channel = self._pattern.acid.channel
+                loaded.acid.muted = self._pattern.acid.muted
             self._pending_scene = loaded
             self._status = f"Queued scene '{loaded.name}' for next bar"
 

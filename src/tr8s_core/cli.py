@@ -702,12 +702,19 @@ def _cmd_run(args: argparse.Namespace) -> int:
         on_snapshot=on_snapshot,
     )
 
+    playlist: list[tuple[str, str]] = [("arch", n) for n in ARCHETYPE_NAMES] + [
+        ("scene", s) for s in list_scenes(scenes_dir) if s.startswith("gen_")
+    ]
     arch_idx = ARCHETYPE_NAMES.index(pattern.name) if pattern.name in ARCHETYPE_NAMES else 0
 
-    def _next_track_cmd() -> Command:
+    def _playlist_cmd(delta: int) -> Command:
         nonlocal arch_idx
-        arch_idx = (arch_idx + 1) % len(ARCHETYPE_NAMES)
-        return LoadArchetype(ARCHETYPE_NAMES[arch_idx])
+        arch_idx = (arch_idx + delta) % len(playlist)
+        kind, item_name = playlist[arch_idx]
+        return LoadArchetype(item_name) if kind == "arch" else QueueScene(item_name)
+
+    def _next_track_cmd() -> Command:
+        return _playlist_cmd(1)
 
     if not args.no_midi_in:
         beatstep = BeatStepController(
@@ -893,11 +900,9 @@ def _cmd_run(args: argparse.Namespace) -> int:
                 elif ch == "x":
                     engine.submit(ResetArchetype())
                 elif ch == "a":
-                    arch_idx = (arch_idx + 1) % len(ARCHETYPE_NAMES)
-                    engine.submit(LoadArchetype(ARCHETYPE_NAMES[arch_idx]))
+                    engine.submit(_playlist_cmd(1))
                 elif ch == "A":
-                    arch_idx = (arch_idx - 1) % len(ARCHETYPE_NAMES)
-                    engine.submit(LoadArchetype(ARCHETYPE_NAMES[arch_idx]))
+                    engine.submit(_playlist_cmd(-1))
                 elif ch == "g":
                     engine.submit(TriggerMacro("scatter_burst"))
                 elif ch == "G":
