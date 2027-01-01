@@ -12,7 +12,16 @@ from tr8s_core.patterns import (
     generate_acid_track,
     mutate_pattern,
 )
-from tr8s_core.scenes import list_scenes, load_scene, save_scene
+from tr8s_core.scenes import (
+    create_group,
+    delete_scene,
+    list_groups,
+    list_scenes,
+    load_scene,
+    prune_generated_scenes,
+    rename_scene,
+    save_scene,
+)
 from tr8s_core.tr8s_map import Instrument
 
 
@@ -104,7 +113,7 @@ def test_scene_roundtrip(tmp_path: Path) -> None:
 
 def test_scene_rejects_unsafe_name(tmp_path: Path) -> None:
     pat = build_archetype("01_boot")
-    with pytest.raises(ValueError, match="Invalid scene name"):
+    with pytest.raises(ValueError, match=r"Invalid (scene|group) name"):
         save_scene(pat, "../escape", scenes_dir=tmp_path)
 
 
@@ -120,3 +129,29 @@ def test_procedural_acid_generator_builds_distinct_valid_tracks() -> None:
         assert pat.acid is not None and pat.acid.steps[0].active is True
         assert pat.poly is not None and any(s.active for s in pat.poly.steps)
         assert pat.synth is not None and pat.synth.steps[0].active is True
+
+
+def test_scene_groups_rename_delete_and_prune(tmp_path: Path) -> None:
+    create_group("club_2027", scenes_dir=tmp_path)
+    assert list_groups(tmp_path) == ["club_2027"]
+
+    gen1 = generate_acid_track(seed=101)
+    gen2 = generate_acid_track(seed=202)
+    save_scene(gen1, gen1.name, scenes_dir=tmp_path)
+    save_scene(gen2, gen2.name, scenes_dir=tmp_path)
+
+    # Move gen1 into club_2027 with a clean custom name.
+    moved = rename_scene(gen1.name, "club_2027/opener_acid", scenes_dir=tmp_path)
+    assert moved == "club_2027/opener_acid"
+    assert list_scenes(tmp_path, group="club_2027") == ["club_2027/opener_acid"]
+    reloaded = load_scene("club_2027/opener_acid", scenes_dir=tmp_path)
+    assert reloaded.name == "club_2027/opener_acid"
+
+    # Prune deletes uncurated root gen_* scenes without touching club_2027/.
+    pruned = prune_generated_scenes(tmp_path)
+    assert pruned == 1
+    assert list_scenes(tmp_path) == ["club_2027/opener_acid"]
+
+    # Delete removes the curated scene cleanly.
+    delete_scene("club_2027/opener_acid", scenes_dir=tmp_path)
+    assert list_scenes(tmp_path, group="club_2027") == []

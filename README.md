@@ -114,6 +114,16 @@ nix-shell --run "uv run tr8s-core beatstep-test"
 # Batch-generate 16 fresh procedural Acid scenes into scenes/gen_*.json
 nix-shell --run "uv run tr8s-core gen-pack --count 16"
 
+# Manage saved scenes & setlist groups
+nix-shell --run "uv run tr8s-core scenes groups"
+nix-shell --run "uv run tr8s-core scenes mkdir club_2027"
+nix-shell --run "uv run tr8s-core scenes rename gen_chicago_0436 club_2027/opener"
+nix-shell --run "uv run tr8s-core scenes delete gen_sub_2909"
+nix-shell --run "uv run tr8s-core scenes prune"
+
+# Launch locked to a curated setlist group
+nix-shell --run "uv run tr8s-core run --group club_2027"
+
 # Launch the live sequencer dashboard (default: 01_acid_house, groove, CH 10/1/2/15)
 nix-shell --run "uv run tr8s-core run"
 

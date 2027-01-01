@@ -79,7 +79,16 @@ from tr8s_core.patterns import (
     generate_acid_track,
 )
 from tr8s_core.recorder import DEFAULT_RECORDINGS_DIR, AudioRecorder
-from tr8s_core.scenes import DEFAULT_SCENES_DIR, list_scenes, save_scene
+from tr8s_core.scenes import (
+    DEFAULT_SCENES_DIR,
+    create_group,
+    delete_scene,
+    list_groups,
+    list_scenes,
+    prune_generated_scenes,
+    rename_scene,
+    save_scene,
+)
 from tr8s_core.tr8s_map import DEFAULT_PORT_HINT, Instrument, load_tr8s_map
 
 # 16-step broken electro pulse (132 BPM, Client_03 / Drexciya lineage).
@@ -225,12 +234,26 @@ def parse_colon_command(
             return TriggerMacro(args[0].lower()), None, False
         if verb == "save" and len(args) == 1:
             return SaveScene(args[0]), None, False
+        if verb == "save" and len(args) == 2:
+            return SaveScene(f"{args[0]}/{args[1]}"), None, False
+        if verb in ("fav", "keep") and len(args) == 1:
+            return SaveScene(f"favoritos/{args[0]}"), None, False
+        if verb in ("fav", "keep") and len(args) == 2:
+            return SaveScene(f"{args[0]}/{args[1]}"), None, False
         if verb == "load" and len(args) == 1:
             return QueueScene(args[0]), None, False
         if verb == "scenes":
-            names = list_scenes(scenes_dir)
-            msg = "Scenes: " + (", ".join(names) if names else "(none)")
+            grp = args[0] if args else None
+            names = list_scenes(scenes_dir, group=grp)
+            label = f"Scenes [{grp}]" if grp else "Scenes"
+            msg = f"{label}: " + (", ".join(names) if names else "(none)")
             return None, msg, False
+        if verb == "groups":
+            grps = list_groups(scenes_dir)
+            if not grps:
+                return None, "Groups: (none) — create one with :group new <name>", False
+            summary = ", ".join(f"{g}({len(list_scenes(scenes_dir, group=g))})" for g in grps)
+            return None, f"Groups: {summary}", False
     except (ValueError, KeyError) as exc:
         return None, f"Invalid command: {exc}", False
 
@@ -326,8 +349,8 @@ def render_dashboard(
             f"[-/+] BPM  [,/.] Den  [c] CC{_ANSI_RESET}",
             f"{_ANSI_DIM}[w] Pad  [e] Bass  [r] Pulse  [t] Groove  [y] Peak  [u] Break  "
             f"[B] New Part  [K] Cut  [F] Fill  [L] BPM Lock{_ANSI_RESET}",
-            f"{_ANSI_DIM}[a/A] Track  [G] Gen Acid  [i/I] TR-8S  [j/J] TD-3  [p/P] Poly  "
-            f"[m/M] All  [z] Undo  [x] Reset  [s] Save  [R] Rec  [:] Cmd{_ANSI_RESET}",
+            f"{_ANSI_DIM}[a/A] Track  [G] Gen Acid  [D] Del Scene  [i/I] TR-8S  [j/J] TD-3  "
+            f"[p/P] Poly  [z] Undo  [s] Save  [R] Rec  [:] Cmd{_ANSI_RESET}",
         ]
     )
 
@@ -702,19 +725,43 @@ def _cmd_run(args: argparse.Namespace) -> int:
         on_snapshot=on_snapshot,
     )
 
-    playlist: list[tuple[str, str]] = [("arch", n) for n in ARCHETYPE_NAMES] + [
-        ("scene", s) for s in list_scenes(scenes_dir) if s.startswith("gen_")
-    ]
-    arch_idx = ARCHETYPE_NAMES.index(pattern.name) if pattern.name in ARCHETYPE_NAMES else 0
+    active_group: str | None = args.group
 
-    def _playlist_cmd(delta: int) -> Command:
+    def _build_playlist(group_name: str | None) -> list[tuple[str, str]]:
+        if group_name is not None:
+            grp_scenes = list_scenes(scenes_dir, group=group_name)
+            return [("scene", s) for s in grp_scenes]
+        return [("arch", n) for n in ARCHETYPE_NAMES] + [
+            ("scene", s) for s in list_scenes(scenes_dir)
+        ]
+
+    playlist: list[tuple[str, str]] = _build_playlist(active_group)
+    if active_group is not None and not playlist:
+        print(
+            f"error: group {active_group!r} has no scenes in {scenes_dir}. "
+            f"Available groups: {', '.join(list_groups(scenes_dir)) or '(none)'}",
+            file=sys.stderr,
+        )
+        return 1
+
+    arch_idx = 0
+    if active_group is not None:
+        first_scene = playlist[0][1]
+        engine.submit(QueueScene(first_scene))
+    elif pattern.name in ARCHETYPE_NAMES:
+        arch_idx = ARCHETYPE_NAMES.index(pattern.name)
+
+    def _playlist_cmd(delta: int) -> Command | None:
         nonlocal arch_idx
+        if not playlist:
+            return None
         arch_idx = (arch_idx + delta) % len(playlist)
         kind, item_name = playlist[arch_idx]
         return LoadArchetype(item_name) if kind == "arch" else QueueScene(item_name)
 
     def _next_track_cmd() -> Command:
-        return _playlist_cmd(1)
+        cmd = _playlist_cmd(1)
+        return cmd if cmd is not None else LoadArchetype(ARCHETYPE_NAMES[0])
 
     if not args.no_midi_in:
         beatstep = BeatStepController(
@@ -789,26 +836,115 @@ def _cmd_run(args: argparse.Namespace) -> int:
 
                 if command_mode:
                     if ch in ("\r", "\n"):
-                        if command_buf.strip().lower() in ("rec", "record"):
-                            command_mode = False
-                            command_buf = ""
+                        raw_cmd = command_buf.strip()
+                        parts_cmd = raw_cmd.split()
+                        verb_cmd = parts_cmd[0].lower() if parts_cmd else ""
+                        args_cmd = parts_cmd[1:]
+                        command_mode = False
+                        command_buf = ""
+
+                        if verb_cmd in ("rec", "record"):
                             try:
                                 local_notice = recorder.toggle(
                                     output_dir=recordings_dir,
-                                    prefix=engine.pattern.name,
+                                    prefix=engine.pattern.name.replace("/", "_"),
                                 )
                             except (RuntimeError, LookupError, OSError) as exc:
                                 local_notice = f"REC error: {exc}"
                             dirty.set()
                             continue
-                        cmd, info, quit_now = parse_colon_command(
-                            command_buf, scenes_dir=scenes_dir
-                        )
-                        command_mode = False
-                        command_buf = ""
+
+                        if verb_cmd in ("ren", "rename"):
+                            try:
+                                if len(args_cmd) == 1:
+                                    cur_name = engine.pattern.name
+                                    new_name = rename_scene(
+                                        cur_name, args_cmd[0], scenes_dir=scenes_dir
+                                    )
+                                    engine.pattern.name = new_name
+                                    playlist = _build_playlist(active_group)
+                                    local_notice = f"Renamed '{cur_name}' -> '{new_name}'"
+                                elif len(args_cmd) == 2:
+                                    new_name = rename_scene(
+                                        args_cmd[0], args_cmd[1], scenes_dir=scenes_dir
+                                    )
+                                    if engine.pattern.name == args_cmd[0]:
+                                        engine.pattern.name = new_name
+                                    playlist = _build_playlist(active_group)
+                                    local_notice = f"Renamed '{args_cmd[0]}' -> '{new_name}'"
+                                else:
+                                    local_notice = "Usage: :ren <new_name> | :ren <old> <new>"
+                            except (FileNotFoundError, FileExistsError, ValueError) as exc:
+                                local_notice = f"Rename error: {exc}"
+                            dirty.set()
+                            continue
+
+                        if verb_cmd in ("del", "rm", "delete"):
+                            target_name = args_cmd[0] if args_cmd else engine.pattern.name
+                            if target_name in ARCHETYPE_NAMES:
+                                local_notice = f"Cannot delete built-in scene '{target_name}'"
+                            else:
+                                try:
+                                    delete_scene(target_name, scenes_dir=scenes_dir)
+                                    playlist = _build_playlist(active_group)
+                                    if target_name == engine.pattern.name:
+                                        nxt = _playlist_cmd(0)
+                                        if nxt is not None:
+                                            engine.submit(nxt)
+                                    local_notice = f"Deleted '{target_name}'"
+                                except (FileNotFoundError, ValueError) as exc:
+                                    local_notice = f"Delete error: {exc}"
+                            dirty.set()
+                            continue
+
+                        if verb_cmd == "prune":
+                            count = prune_generated_scenes(scenes_dir)
+                            playlist = _build_playlist(active_group)
+                            local_notice = f"Pruned {count} uncurated gen_* scene(s)"
+                            dirty.set()
+                            continue
+
+                        if verb_cmd == "group":
+                            try:
+                                if len(args_cmd) == 2 and args_cmd[0].lower() in ("new", "mkdir"):
+                                    create_group(args_cmd[1], scenes_dir=scenes_dir)
+                                    local_notice = f"Created group '{args_cmd[1]}'"
+                                elif len(args_cmd) == 1 and args_cmd[0].lower() in ("all", "none"):
+                                    active_group = None
+                                    playlist = _build_playlist(None)
+                                    arch_idx = 0
+                                    local_notice = f"Playlist -> ALL ({len(playlist)} tracks)"
+                                elif len(args_cmd) == 1:
+                                    grp_list = _build_playlist(args_cmd[0])
+                                    if not grp_list:
+                                        local_notice = (
+                                            f"Group '{args_cmd[0]}' is empty "
+                                            f"(save with :save {args_cmd[0]}/<name>)"
+                                        )
+                                    else:
+                                        active_group = args_cmd[0]
+                                        playlist = grp_list
+                                        arch_idx = 0
+                                        engine.submit(QueueScene(playlist[0][1]))
+                                        local_notice = (
+                                            f"Playlist -> group '{active_group}' "
+                                            f"({len(playlist)} scenes)"
+                                        )
+                                else:
+                                    local_notice = (
+                                        "Usage: :group <name> | :group all | :group new <name>"
+                                    )
+                            except ValueError as exc:
+                                local_notice = f"Group error: {exc}"
+                            dirty.set()
+                            continue
+
+                        cmd, info, quit_now = parse_colon_command(raw_cmd, scenes_dir=scenes_dir)
                         local_notice = info
                         if cmd is not None:
                             engine.submit(cmd)
+                            if isinstance(cmd, SaveScene):
+                                playlist = _build_playlist(active_group)
                         if quit_now:
                             break
                         dirty.set()
@@ -900,9 +1036,28 @@ def _cmd_run(args: argparse.Namespace) -> int:
                 elif ch == "x":
                     engine.submit(ResetArchetype())
                 elif ch == "a":
-                    engine.submit(_playlist_cmd(1))
+                    nxt = _playlist_cmd(1)
+                    if nxt is not None:
+                        engine.submit(nxt)
                 elif ch == "A":
-                    engine.submit(_playlist_cmd(-1))
+                    prv = _playlist_cmd(-1)
+                    if prv is not None:
+                        engine.submit(prv)
+                elif ch == "D":
+                    cur_name = engine.pattern.name
+                    if cur_name in ARCHETYPE_NAMES:
+                        local_notice = f"Built-in '{cur_name}' cannot be deleted (only saved/gen)"
+                    else:
+                        try:
+                            delete_scene(cur_name, scenes_dir=scenes_dir)
+                            playlist = _build_playlist(active_group)
+                            nxt = _playlist_cmd(0)
+                            if nxt is not None:
+                                engine.submit(nxt)
+                            local_notice = f"Deleted '{cur_name}' -> queued next"
+                        except (FileNotFoundError, ValueError) as exc:
+                            local_notice = f"Not saved on disk: {exc}"
+                    dirty.set()
                 elif ch == "g":
                     engine.submit(TriggerMacro("scatter_burst"))
                 elif ch == "G":
@@ -1111,6 +1266,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Directory for JSON scene snapshots (default: scenes).",
     )
     run.add_argument(
+        "--group",
+        type=str,
+        default=None,
+        help="Optional scene group / setlist folder under scenes/ to lock the live playlist to.",
+    )
+    run.add_argument(
         "--synth-channel",
         type=int,
         default=1,
@@ -1204,7 +1365,73 @@ def build_parser() -> argparse.ArgumentParser:
         default=str(DEFAULT_SCENES_DIR),
         help="Output directory for generated JSON scenes (default: scenes).",
     )
+
+    scn = sub.add_parser(
+        "scenes",
+        help="Manage saved scenes and setlist groups (list, groups, mkdir, rename, delete, prune).",
+    )
+    scn.add_argument(
+        "--scenes-dir",
+        type=str,
+        default=str(DEFAULT_SCENES_DIR),
+        help="Directory for JSON scenes (default: scenes).",
+    )
+    scn_sub = scn.add_subparsers(dest="scenes_cmd", required=True)
+    scn_list = scn_sub.add_parser("list", help="List saved scenes (all or inside a group).")
+    scn_list.add_argument("--group", type=str, default=None, help="Filter by group name.")
+    scn_sub.add_parser("groups", help="List scene groups / setlist folders.")
+    scn_mkdir = scn_sub.add_parser("mkdir", help="Create a new scene group folder.")
+    scn_mkdir.add_argument("group", type=str, help="Group name (e.g., club_2027).")
+    scn_ren = scn_sub.add_parser("rename", help="Rename or move a scene (supports <group>/<name>).")
+    scn_ren.add_argument("old_name", type=str, help="Existing scene name (e.g., gen_chicago_0436).")
+    scn_ren.add_argument("new_name", type=str, help="New name or <group>/<name>.")
+    scn_del = scn_sub.add_parser("delete", help="Delete a saved scene from disk.")
+    scn_del.add_argument("name", type=str, help="Scene name (or <group>/<name>).")
+    scn_sub.add_parser("prune", help="Delete all uncurated root-level gen_*.json scenes.")
     return parser
+
+
+def _cmd_scenes(args: argparse.Namespace) -> int:
+    sdir = Path(args.scenes_dir)
+    action = args.scenes_cmd
+    try:
+        if action == "list":
+            names = list_scenes(sdir, group=args.group)
+            if not names:
+                print("(no scenes)")
+                return 0
+            for n in names:
+                print(n)
+            return 0
+        if action == "groups":
+            grps = list_groups(sdir)
+            if not grps:
+                print("(no groups)")
+                return 0
+            for g in grps:
+                cnt = len(list_scenes(sdir, group=g))
+                print(f"{g} ({cnt} scenes)")
+            return 0
+        if action == "mkdir":
+            path = create_group(args.group, scenes_dir=sdir)
+            print(f"Created group: {path}")
+            return 0
+        if action == "rename":
+            new_n = rename_scene(args.old_name, args.new_name, scenes_dir=sdir)
+            print(f"Renamed: {args.old_name} -> {new_n}")
+            return 0
+        if action == "delete":
+            path = delete_scene(args.name, scenes_dir=sdir)
+            print(f"Deleted: {path}")
+            return 0
+        if action == "prune":
+            removed = prune_generated_scenes(sdir)
+            print(f"Pruned {removed} uncurated gen_*.json scene(s).")
+            return 0
+    except (FileNotFoundError, FileExistsError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    return 2
 
 
 def _cmd_gen_pack(args: argparse.Namespace) -> int:
@@ -1257,6 +1484,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_beatstep_test(args)
     if args.command == "gen-pack":
         return _cmd_gen_pack(args)
+    if args.command == "scenes":
+        return _cmd_scenes(args)
     if args.command == "run":
         return _cmd_run(args)
     return 2

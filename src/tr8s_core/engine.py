@@ -489,8 +489,9 @@ class SequencerEngine:
         elif isinstance(cmd, SaveScene):
             try:
                 path = save_scene(self._pattern, cmd.name, scenes_dir=self._scenes_dir)
-                self._pattern.name = path.stem
-                self._status = f"Saved scene '{path.stem}'"
+                rel_name = path.relative_to(self._scenes_dir).with_suffix("").as_posix()
+                self._pattern.name = rel_name
+                self._status = f"Saved scene '{rel_name}'"
             except ValueError as exc:
                 self._status = f"Error: {exc}"
 

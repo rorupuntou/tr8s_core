@@ -1,4 +1,4 @@
-"""Lightweight JSON scene persistence for tr8s_core patterns."""
+"""Lightweight JSON scene & group/setlist persistence for tr8s_core patterns."""
 
 from __future__ import annotations
 
@@ -21,17 +21,37 @@ from tr8s_core.patterns import (
 from tr8s_core.tr8s_map import Instrument
 
 DEFAULT_SCENES_DIR = Path("scenes")
-_SAFE_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+_SEGMENT_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _VALID_WAVEFORMS: set[str] = {"sine", "tri", "saw", "sh"}
 
 
-def _sanitize_scene_name(name: str) -> str:
-    cleaned = name.strip()
-    if not _SAFE_NAME_RE.match(cleaned):
+def _sanitize_segment(segment: str, *, label: str = "name") -> str:
+    cleaned = segment.strip()
+    if not _SEGMENT_RE.match(cleaned):
         raise ValueError(
-            f"Invalid scene name {name!r}. Use 1..64 alphanumeric, '-' or '_' characters."
+            f"Invalid {label} {segment!r}. Use 1..64 alphanumeric, '-' or '_' characters."
         )
     return cleaned
+
+
+def _sanitize_scene_name(name: str) -> str:
+    """Validate `<scene>` or `<group>/<scene>` without allowing path traversal."""
+    cleaned = name.strip().strip("/")
+    if not cleaned:
+        raise ValueError(f"Invalid scene name {name!r}.")
+    parts = cleaned.split("/")
+    if len(parts) == 1:
+        return _sanitize_segment(parts[0], label="scene name")
+    if len(parts) == 2:
+        grp = _sanitize_segment(parts[0], label="group name")
+        scn = _sanitize_segment(parts[1], label="scene name")
+        return f"{grp}/{scn}"
+    raise ValueError(f"Invalid scene name {name!r}. Use '<scene>' or '<group>/<scene>'.")
+
+
+def _scene_path(name: str, scenes_dir: Path) -> tuple[str, Path]:
+    safe_name = _sanitize_scene_name(name)
+    return safe_name, scenes_dir / f"{safe_name}.json"
 
 
 def _synth_to_dict(synth: SynthTrack | None) -> dict[str, Any] | None:
@@ -209,11 +229,32 @@ def pattern_from_dict(data: dict[str, Any]) -> Pattern:
     )
 
 
-def save_scene(pattern: Pattern, name: str, scenes_dir: Path = DEFAULT_SCENES_DIR) -> Path:
-    """Save a pattern snapshot to `scenes_dir/<name>.json`."""
-    safe_name = _sanitize_scene_name(name)
-    scenes_dir.mkdir(parents=True, exist_ok=True)
-    path = scenes_dir / f"{safe_name}.json"
+def create_group(group: str, scenes_dir: Path = DEFAULT_SCENES_DIR) -> Path:
+    """Create a named scene group / setlist directory under `scenes_dir`."""
+    safe_group = _sanitize_segment(group, label="group name")
+    group_dir = scenes_dir / safe_group
+    group_dir.mkdir(parents=True, exist_ok=True)
+    return group_dir
+
+
+def list_groups(scenes_dir: Path = DEFAULT_SCENES_DIR) -> list[str]:
+    """Return sorted group/setlist folder names under `scenes_dir`."""
+    if not scenes_dir.exists():
+        return []
+    return sorted(p.name for p in scenes_dir.iterdir() if p.is_dir() and _SEGMENT_RE.match(p.name))
+
+
+def save_scene(
+    pattern: Pattern,
+    name: str,
+    scenes_dir: Path = DEFAULT_SCENES_DIR,
+    *,
+    group: str | None = None,
+) -> Path:
+    """Save a pattern snapshot to `scenes_dir/<name>.json` or `scenes_dir/<group>/<name>.json`."""
+    full_name = f"{group}/{name}" if (group is not None and "/" not in name) else name
+    safe_name, path = _scene_path(full_name, scenes_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
     payload = pattern_to_dict(pattern)
     payload["name"] = safe_name
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
@@ -221,17 +262,74 @@ def save_scene(pattern: Pattern, name: str, scenes_dir: Path = DEFAULT_SCENES_DI
 
 
 def load_scene(name: str, scenes_dir: Path = DEFAULT_SCENES_DIR) -> Pattern:
-    """Load a pattern snapshot from `scenes_dir/<name>.json`."""
-    safe_name = _sanitize_scene_name(name)
-    path = scenes_dir / f"{safe_name}.json"
+    """Load a pattern snapshot from `scenes_dir/<name>.json` (supports `<group>/<scene>`)."""
+    safe_name, path = _scene_path(name, scenes_dir)
     if not path.exists():
         raise FileNotFoundError(f"Scene {safe_name!r} not found in {scenes_dir}")
     data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
-    return pattern_from_dict(data)
+    pat = pattern_from_dict(data)
+    pat.name = safe_name
+    return pat
 
 
-def list_scenes(scenes_dir: Path = DEFAULT_SCENES_DIR) -> list[str]:
-    """Return sorted scene names available in `scenes_dir`."""
+def rename_scene(
+    old_name: str,
+    new_name: str,
+    scenes_dir: Path = DEFAULT_SCENES_DIR,
+) -> str:
+    """Rename or move a scene (supports moving across groups via `<group>/<name>`)."""
+    safe_old, old_path = _scene_path(old_name, scenes_dir)
+    safe_new, new_path = _scene_path(new_name, scenes_dir)
+    if not old_path.exists():
+        raise FileNotFoundError(f"Scene {safe_old!r} not found in {scenes_dir}")
+    if new_path.exists():
+        raise FileExistsError(f"Target scene {safe_new!r} already exists.")
+    data: dict[str, Any] = json.loads(old_path.read_text(encoding="utf-8"))
+    data["name"] = safe_new
+    new_path.parent.mkdir(parents=True, exist_ok=True)
+    new_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    old_path.unlink()
+    return safe_new
+
+
+def delete_scene(name: str, scenes_dir: Path = DEFAULT_SCENES_DIR) -> Path:
+    """Delete a saved scene JSON file from `scenes_dir`."""
+    safe_name, path = _scene_path(name, scenes_dir)
+    if not path.exists():
+        raise FileNotFoundError(f"Scene {safe_name!r} not found in {scenes_dir}")
+    path.unlink()
+    return path
+
+
+def prune_generated_scenes(scenes_dir: Path = DEFAULT_SCENES_DIR) -> int:
+    """Delete all uncurated root-level `gen_*.json` scenes; returns count removed."""
+    if not scenes_dir.exists():
+        return 0
+    removed = 0
+    for path in list(scenes_dir.glob("gen_*.json")):
+        if path.is_file():
+            path.unlink()
+            removed += 1
+    return removed
+
+
+def list_scenes(
+    scenes_dir: Path = DEFAULT_SCENES_DIR,
+    *,
+    group: str | None = None,
+) -> list[str]:
+    """Return sorted scene names (`<scene>` and `<group>/<scene>`) in `scenes_dir`."""
     if not scenes_dir.exists():
         return []
-    return sorted(p.stem for p in scenes_dir.glob("*.json"))
+    if group is not None:
+        safe_group = _sanitize_segment(group, label="group name")
+        gdir = scenes_dir / safe_group
+        if not gdir.is_dir():
+            return []
+        return sorted(f"{safe_group}/{p.stem}" for p in gdir.glob("*.json"))
+
+    names: list[str] = [p.stem for p in scenes_dir.glob("*.json")]
+    for gname in list_groups(scenes_dir):
+        gdir = scenes_dir / gname
+        names.extend(f"{gname}/{p.stem}" for p in gdir.glob("*.json"))
+    return sorted(names)
